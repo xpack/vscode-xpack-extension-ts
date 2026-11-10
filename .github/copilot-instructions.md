@@ -56,7 +56,10 @@ always timeouts.
 ## Code Review
 
 - When asked for a code review, perform a thorough and uncompromising review of the codebase.
-- Follow the `code-review` skill in `.github/skills/code-review/`.
+- Follow the `code-review` skill in `.github/skills/code-review/` for a
+  change (uncommitted changes, commits, or a path).
+- Follow the `design-review` skill in `.github/skills/design-review/` for
+  a review of the design of the whole extension.
 
 ## Version Control
 

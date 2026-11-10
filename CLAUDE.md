@@ -140,8 +140,9 @@ triggers `manager.refresh()`.
 - `assets/` — Marketplace icon and README images.
 - `maintenance/docs/` — `README-DEVELOPER.md`, `README-MAINTAINER.md`
   (development and release procedures), and analysis notes.
-- `.github/skills/` — project skills: `code-review`,
-  `consistency-check`, `create-github-issue`, `github-commit`.
+- `.github/skills/` — project skills: `code-review` (a change),
+  `design-review` (the whole extension), `consistency-check`,
+  `create-github-issue`, `github-commit`.
 
 ## Branches
 

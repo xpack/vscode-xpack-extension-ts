@@ -134,13 +134,19 @@ through the whole report, in the order of the sections above.
 - Each problem is a separate item; several occurrences of the same
   problem are one item.
 - Numbers never change once assigned. If the report already exists,
-  read it first: keep the numbers, mark fixed items `(fixed)` with a
-  one-line note, keep open items, and number new problems after the
-  highest existing number. Never reuse a number.
+  read it first: keep the numbers, keep open items, and number new
+  problems after the highest existing number. Never reuse a number.
+- An item found fixed is marked `(fixed)` after its title, with a
+  one-line note, in the format described under "Review Documents" in
+  `.github/skills/github-commit/SKILL.md`; when the fix commit is not
+  known, the note says what was found instead of the hash.
 - A problem found to be wrong is marked `(withdrawn)` with the reason;
   it is not deleted.
-- When the user refers to a number, act on that item and update its
-  status in the report.
+- When the user refers to a number (e.g. "fix #4"), it refers to the
+  most recent report, as defined under "Acting on an Item" in
+  `.github/skills/design-review/SKILL.md`, which also counts the
+  design and code reviews; when that is this report, follow that
+  section for the item.
 
 ## Report
 
@@ -150,7 +156,7 @@ English and a formal tone, with lines shorter than 80 characters:
 ```markdown
 # Consistency check
 
-Date: <date>, on branch `<branch>`, commit `<hash>`.
+Date: <YYYY-MM-DD HH:MM>, on branch `<branch>`, commit `<hash>`.
 
 Scope: <scope and exclusions>.
 
@@ -178,6 +184,11 @@ withdrawn): <counts per section>.
 
 - <grouped, actionable steps, referring to the problem numbers>
 ```
+
+The `Date:` line gives the local time at which the check was run
+(`date '+%Y-%m-%d %H:%M'`). It is updated when a new check is run, and
+only then; marking an item `(fixed)` or `(withdrawn)` does not change
+it. It decides which report is the most recent (see "Numbering").
 
 Each item states the problem directly: the file, the line or setting,
 what is wrong, and what is expected. When unsure whether something is

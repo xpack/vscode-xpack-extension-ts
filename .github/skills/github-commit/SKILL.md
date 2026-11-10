@@ -19,9 +19,10 @@ message.
 
 1. **Inspect the working tree.** Run `git status` and `git diff` (and
    `git diff --cached` if anything is staged). Identify which changes
-   belong to this commit; the working tree often has unrelated changes
-   and untracked files (for example `.claude/`, `maintenance/`,
-   `CLAUDE.md`), which must not be included unless the user says so.
+   belong to this commit; the working tree often has changes unrelated
+   to it (for example in the review reports in `maintenance/docs/`,
+   the skills, or `CLAUDE.md`), and untracked files, which must not be
+   included unless the user says so.
 2. **Identify the issue**, if any. Fixes of reported problems refer to
    a GitHub issue (`#55: ...`); maintenance commits (dependency bumps,
    re-formatting, release preparation) have none. If the user did not
@@ -55,7 +56,12 @@ message.
 8. **Report** the hash and subject, with
    `git log -1 --format='%h %s'`.
 9. **Update the issue**, if the commit has `Fixes #N` (see "Issue
-   Comment").
+   Comment"). The comment is posted only after the commit is pushed;
+   if it is not pushed yet, tell the user that the comment is pending,
+   and post it when the user asks for the push (or says that it was
+   pushed).
+10. **Ask whether to update the review documents** that list the issue
+    or the finding it came from (see "Review Documents").
 
 Do not start the next fix while this one is uncommitted.
 
@@ -136,7 +142,9 @@ gh issue comment <N> --repo xpack/vscode-xpack-extension-ts \
   how it was verified.
 - Write the hashes bare, without backticks, so that GitHub links them.
 - If the proposal in the issue was not followed, say so and why.
-- One line per paragraph, in Markdown, with backticks for identifiers.
+- One line per paragraph, in Markdown, with backticks for identifiers;
+  GitHub renders every newline in an issue comment as a line break,
+  so the paragraphs are not wrapped.
 - End with a separate line `Fixed on YYYY-MM-DD.`, from
   `git log -1 --format=%cs`.
 - Do not close the issue; it is closed when the commit reaches the
@@ -144,6 +152,64 @@ gh issue comment <N> --repo xpack/vscode-xpack-extension-ts \
 
 Show the comment to the user before posting it, unless already
 approved.
+
+## Review Documents
+
+The findings that lead to issues are often recorded in the review
+reports in `maintenance/docs/` (`DESIGN-REVIEW-<n>.md`,
+`CODE-REVIEW-<n>.md`, and `CONSISTENCY-CHECK.md`). After the commit,
+search them for the issue and the finding. When the finding came from
+a known report (for example, the issue was created from
+`DESIGN-REVIEW-2.md`), search that report first, by the words of the
+issue title and by the item number; otherwise search all of them:
+
+```sh
+grep -n -i -E '<words from the issue title>|\(#<N>\)|issue #<N>' \
+  maintenance/docs/*.md
+```
+
+Replace `<N>` with the number of the issue. In the reports, a `#K` at
+the start of an item is the number of the finding within the report,
+not a GitHub issue number; match the GitHub number where it is used
+as such (in parentheses, or after "issue" or "fixed in"), and confirm
+the item by its content.
+
+When an issue is created from an item (see the `create-github-issue`
+skill), its number is recorded as a line `Issue #N.` at the end of the
+item, which the search above finds:
+
+```markdown
+- **#7 — <short title>.** [internal] **[confirmed]**
+  ...
+  Issue #61.
+```
+
+If an item refers to the issue or to the same finding, **ask the user**
+whether to update it, and show the proposed text. Then add `(fixed)`
+after the tags of the item (after the title, for the items that have
+no tags, as in `CONSISTENCY-CHECK.md`), and a line at its end that
+mentions both the short commit hash and the GitHub issue number:
+
+```markdown
+- **#7 — <short title>.** [internal] **[confirmed]** (fixed)
+  ...
+  Issue #61.
+  Fixed in `a8733dc` (#61): <what was done>.
+```
+
+Do not change the `Date:` line of the report; it records when the
+review was run, and decides which report is the most recent.
+
+Summarise what was done, and state where the fix differs from the
+recommendation of the report. For an intermediate commit of an issue
+fixed in several commits, ask whether to record it as partial
+(`Partly fixed in ... (#N): ...`). For a withdrawn finding, write
+`Withdrawn (#N): <reason>.` instead, and add `(withdrawn)` after the
+tags.
+
+Write the hashes in backticks, since the reports are read as files in
+the repository, unlike the issue comments. Do not stage the report in
+the commit of the fix; the user commits it separately, when they ask.
 
 ## CHANGELOG
 

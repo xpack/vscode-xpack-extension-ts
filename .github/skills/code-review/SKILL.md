@@ -1,27 +1,45 @@
 ---
 name: code-review
-description: 'Perform a thorough, uncompromising code review of the TypeScript sources and documentation of the xPack C/C++ Managed Build Tools VS Code extension. Use when the user asks for a "code review", to "review the code", to "review changes", or to check a file, folder, or diff for style, naming, documentation, and correctness issues.'
-argument-hint: 'Optional: path or folder to review; defaults to src/'
+description: 'Perform a thorough, uncompromising code review of a change (uncommitted changes, a set of commits, or a path) in the xPack C/C++ Managed Build Tools VS Code extension: style, naming, TSDoc documentation, contributions, and correctness. Report the problems found in a new numbered report, each with a permanent number. Use when the user asks for a "code review", to "review the code", to "review changes", or to check a file, folder, or diff before a commit.'
+argument-hint: 'Optional: path, commit range, or "staged"; defaults to the uncommitted changes, or to the commits on development not yet on master'
 ---
 
 # Code Review — xPack VS Code Extension
 
 ## When to Use
 
-- The user asks for a code review of a file, folder, diff, or the whole
-  extension.
+- The user asks for a code review of a file, folder, diff, or set of
+  commits.
 - The user asks to check adherence to the project's coding standards
-  before a commit or release.
+  before a commit.
+
+This skill reviews a change against the project's conventions. The
+design of the extension as a whole (usability, structure, duplication,
+performance, and security across modules) is reviewed by the
+`design-review` skill; suggest it when a change raises a question of
+that kind, rather than extending this review.
 
 ## Review Scope
 
-If the user specifies a path, review only that path. Otherwise review
-`src/`, together with the parts of `package.json` and
-`package.nls.json` that must stay consistent with it (see
-"Contributions"). `tests/` holds sample workspaces for manual testing,
-not test code; review only the `package.json` files there if they are
-the subject of the change. Do not review `dist/`, `node_modules/`, or
-`xpacks/`.
+- If the user specifies a path, review that path in full.
+- If the user specifies commits or a range, review their diff
+  (`git diff <range>`), reading the changed files in full for context.
+- Otherwise, review the uncommitted changes (`git diff HEAD`); if the
+  working tree is clean, review the commits on `development` that are
+  not on `master` (`git diff master...development`).
+
+Include the parts of `package.json` and `package.nls.json` that must
+stay consistent with the changed code (see "Contributions"). `tests/`
+holds sample workspaces for manual testing, not test code; review only
+the `package.json` files there if they are part of the change. Do not
+review `dist/`, `node_modules/`, or `xpacks/`.
+
+The deliberate decisions listed under "Restrictions" in
+`.github/skills/design-review/SKILL.md` apply to this review too; read
+that section before reporting.
+
+State the scope, the branch, and the commit (`git rev-parse --short
+HEAD`) at the top of the report.
 
 ## Checklist
 
@@ -39,9 +57,13 @@ and specifically, with file and line references.
 - File names are lower-case words separated by dashes
   (`data-model.ts`).
 - Relative imports use the `.js` extension (ESM resolution).
+- Method names start with a verb that states their effect; getters
+  have no side effects.
 - The `DataNode*` and `TreeItem*` classes mirror each other; flag a
   node type that exists in one hierarchy but not in the other without
   reason.
+- The change follows the patterns already used elsewhere in the code
+  base, or has a visible reason not to.
 
 ### Documentation (TSDoc)
 
@@ -50,7 +72,8 @@ and specifically, with file and line references.
 - Comments use British English spelling ("behaviour", "colour",
   "initialise"), formal wording, no contractions, and the Oxford comma.
 - If the code already has documentation, review it and improve it
-  where it is vague, repeats the signature, or is out of date.
+  where it is vague, repeats the signature, or is out of date with the
+  change.
 - The file header carries the xPack MIT licence block, with a
   plausible copyright year range, and an attribution when the file was
   inspired by Microsoft code (as in `commands.ts`).
@@ -71,10 +94,8 @@ and specifically, with file and line references.
 - Logging goes through `manager.log`, at a level that suits the
   message; no `console.log`.
 - Stateless helpers belong in `src/functions/utils.ts`.
-- Dead code: `hover.ts`, `status-bar.ts`, and the cpptools provider
-  registration are deliberately disabled (see `CLAUDE.md`); do not
-  report their being unregistered as a defect, but do report new
-  dead code.
+- The change adds no dead code, and does not duplicate logic that
+  already exists elsewhere.
 
 ### Contributions (`package.json`)
 
@@ -83,13 +104,16 @@ and specifically, with file and line references.
   vice versa.
 - The `contextValue` of each `TreeItem*` matches the `when` clauses in
   `contributes.menus` (`view/item/context`).
-- `commandPalette` visibility is deliberate for each command.
+- `commandPalette` visibility is deliberate for each command; a
+  command that needs a tree node is hidden from the Command Palette or
+  handles the missing argument.
 - `XpackTaskDefinition` in `src/core/definitions.ts` matches
   `contributes.taskDefinitions`.
 - Settings read in the code (`xpack.*`) exist in
-  `contributes.configuration`, with matching types and defaults. Do not
-  review, and do not propose changes to, the obsolete
-  `contributes.configuration.none` block.
+  `contributes.configuration`, with matching types and defaults.
+- A change to a command ID, a setting name, type, or default, the task
+  definition, or a `contextValue` string changes the contract with the
+  users; flag it as **[breaking]**, and ask for a migration path.
 - `engines.vscode` and the `@types/vscode` version are compatible, and
   the activation events are sufficient.
 
@@ -118,43 +142,133 @@ and specifically, with file and line references.
   non-null assertions without justification.
 - Shell command construction for tasks and `xpm init`: quoting and
   injection through folder or action names.
+- Errors are reported to the user where they need to act on them, not
+  only logged.
 
-### Tooling verification
+## Evidence
 
-Where feasible, verify by running rather than by reading only:
+A suspected defect is reported as a defect only after it has been
+reproduced; otherwise say that it is derived from reading the code.
+Code that does not need a running VS Code is probed with a small
+program in the scratchpad, bundled with the `vscode` module replaced by
+a stub, as described under "Confirming Findings with Probes" in
+`.github/skills/design-review/SKILL.md`. For behaviour that needs VS
+Code, name the sample workspace and the launch configuration that
+reproduce it, and give the steps.
+
+## Tooling Verification
+
+Verify by running rather than by reading only:
 
 ```sh
 npm run compile
 npm run lint
+npx prettier src --check --config config/.prettierrc.json \
+  --ignore-path config/.prettierignore
 ```
 
 Report every error and warning. The ESLint configuration is
 `strictTypeChecked` plus `stylisticTypeChecked`, so type-level issues
 appear as lint errors. Do not edit `config/eslint.config.js`; it is
-generated. Do not add inline `eslint-disable` comments to silence a
-finding without a stated reason.
+generated. Do not accept inline `eslint-disable` comments that silence
+a finding without a stated reason.
 
-### Release hygiene
+## Manual Verification
 
-- If a change affects behaviour, check whether the `README.md` release
-  notes and `CHANGELOG.md` need an entry (see
-  `maintenance/docs/README-MAINTAINER.md`).
-- There is no automated test suite. For a behavioural change, name the
-  sample workspace under `tests/` and the launch configuration that
-  should be used to verify it manually.
+There is no automated test suite. For a behavioural change, name the
+sample workspace under `tests/` and the launch configuration that
+should be used to verify it manually, and the steps.
+
+The release notes in `README.md` and `CHANGELOG.md` are written during
+the release preparation (see `maintenance/docs/README-MAINTAINER.md`),
+not with each change; do not report their absence from a change.
+
+## Judging Findings
+
+- Report a problem only when it can mislead a user, cause a wrong
+  result, cost resources, or make the code harder to understand or
+  maintain. Do not report a preference.
+- Each finding cites the file and the line, states the problem
+  directly, gives the evidence, and proposes a concrete change. When
+  several solutions are reasonable, offer them and leave the decision
+  to the maintainer.
+- Verify every line number before writing it.
+- Tag each finding **[breaking]** or **[internal]**, as defined under
+  "Judging Findings" in `.github/skills/design-review/SKILL.md`, and
+  **[confirmed]** when a probe or a reproduction confirmed it.
+
+## Numbering
+
+Every actionable item gets a permanent number, `#1`, `#2`, and so on,
+counting through the whole report (not restarting in each section).
+Each new report starts again from `#1`, so an item is identified by
+the report and the number (e.g. `CODE-REVIEW-4.md #3`).
+
+- Each problem is a separate item; several occurrences of the same
+  problem are one item.
+- The numbers never change once assigned, and are never reused. A
+  fixed item is marked `(fixed)` as described under "Review Documents"
+  in `.github/skills/github-commit/SKILL.md`; a wrong item is marked
+  `(withdrawn)` with the reason, not deleted.
+
+## Report
+
+Write the report to a new file, `maintenance/docs/CODE-REVIEW-<n>.md`,
+where `<n>` is one more than the highest number of the existing
+`CODE-REVIEW-*.md` files (`1` if there are none). Never overwrite an
+existing report. Write it in British English, formally, with lines
+shorter than 80 characters:
+
+```markdown
+# Code review
+
+Date: <YYYY-MM-DD HH:MM>, on branch `<branch>`, commit `<hash>`.
+
+Scope: <the path, the range, or the uncommitted changes>.
+
+Tooling: <the results of compile, lint, and the formatting check>.
+
+Summary: <n> problems. <The most serious, by number.>
+
+## Naming and style
+
+- **#1 — <short title>.** [internal] **[confirmed]**
+  `<file>` line <n>: <what is wrong, the evidence, and the suggested
+  change>
+
+## Documentation
+
+## Architecture and conventions
+
+## Contributions
+
+## Correctness and robustness
+
+## Manual verification
+
+<the sample workspaces and the launch configurations to use>
+
+## Not reported
+
+<anything left out because it was not certain enough to include>
+```
+
+The `Date:` line gives the local time at which the review was run
+(`date '+%Y-%m-%d %H:%M'`), and is never changed afterwards; it decides
+which report is the most recent (see "Procedure").
 
 ## Procedure
 
-1. Identify the review scope.
-2. Read the relevant files fully; do not review from partial context.
+1. Identify the review scope, and the number of the new report.
+2. Read the changed files fully; do not review from partial context.
 3. Go through the checklist section by section, collecting concrete
    findings (file, line, description, why it matters).
-4. Run `npm run compile` and `npm run lint`, and include the results.
-5. Explicitly note anything left out because you were not certain
-   enough to include it.
-6. Write the results to `maintenance/docs/CODE-REVIEW.md`, with a
-   summary and specific, actionable recommendations grouped by
-   checklist section.
-7. Number the findings (`#1`, `#2`, ...) so that they can be referred
-   to when asking for fixes.
+4. Probe the suspected defects that can be probed.
+5. Run the tooling, and include the results.
+6. Write the report to the new file.
+7. Give the user a short summary: the counts and the most serious
+   problems by number.
 8. Do not fix the issues unless the user asks for that separately.
+   When the user refers to a number (e.g. "fix #3"), it refers to the
+   most recent report, as defined under "Acting on an Item" in
+   `.github/skills/design-review/SKILL.md`; follow that section.

@@ -1,6 +1,6 @@
 ---
 name: create-github-issue
-description: 'Draft and open GitHub issues for bugs and enhancements in the xPack VS Code extension repository (xpack/vscode-xpack-extension-ts), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn code-review findings into issues.'
+description: 'Draft and open GitHub issues for bugs and enhancements in the xPack VS Code extension repository (xpack/vscode-xpack-extension-ts), following the project''s title, body, and label conventions. Use when the user asks to "add an issue", "open an issue", "file a bug", "create an enhancement", or to turn the findings of a design review, a code review, or a consistency check into issues.'
 argument-hint: 'Short description of the problem or improvement, or a list of findings; optionally the kind (bug or enhancement)'
 ---
 
@@ -10,8 +10,9 @@ argument-hint: 'Short description of the problem or improvement, or a list of fi
 
 - The user asks to add, open, create, or file a GitHub issue for a bug
   or an enhancement.
-- The user asks to turn the findings of a review (for example
-  `maintenance/docs/CODE-REVIEW.md`) into issues, one per finding.
+- The user asks to turn the findings of a report in
+  `maintenance/docs/` (`DESIGN-REVIEW-<n>.md`, `CODE-REVIEW-<n>.md`,
+  or `CONSISTENCY-CHECK.md`) into issues, one per finding.
 
 Issues are opened in `xpack/vscode-xpack-extension-ts` with the `gh`
 CLI, run from the repository root.
@@ -24,9 +25,11 @@ CLI, run from the repository root.
    cite lines from memory. If the cited files have uncommitted changes,
    cite the committed version or say so.
 2. **Reproduce, if it is a bug.** When practical, confirm the
-   behaviour in an Extension Development Host with the relevant sample
-   workspace under `tests/`, or with the log output (set
-   `xpack.loggingLevel`), and keep the evidence to show the user. State
+   behaviour with a probe program (as described under "Confirming
+   Findings with Probes" in `.github/skills/design-review/SKILL.md`),
+   in an Extension Development Host with the relevant sample workspace
+   under `tests/`, or with the log output (set `xpack.loggingLevel`),
+   and keep the evidence to show the user. State
    what was observed and what was inferred. Record the VS Code version,
    the extension version, the operating system, and the xpm version
    when they matter.
@@ -99,9 +102,11 @@ If the kind is uncertain, say so and ask.
 ## Body
 
 Plain Markdown prose, short, in British English, formal, with no
-contractions, with the Oxford comma, and lines wrapped at 72
-characters. Use backticks for files, identifiers, settings, commands,
-and commit hashes. Do not use headings or templates; give connected
+contractions, and with the Oxford comma. Write each paragraph as one
+line, not wrapped: GitHub renders every newline in an issue as a line
+break. Use backticks for files, identifiers, settings, and commands.
+Write commit hashes bare, without backticks, so that GitHub links
+them. Do not use headings or templates; give connected
 sentences, in this order, only the parts the issue needs:
 
 1. **Location.** The file and the class or method, for example
@@ -117,9 +122,12 @@ sentences, in this order, only the parts the issue needs:
 
 ### Length
 
-At most two paragraphs plus a reference line, normally no more than 12
-lines. State the evidence in a clause; give full logs only when needed.
-A simple finding is a single paragraph of two to four lines. Do not
+At most two paragraphs plus a reference line, normally no more than
+about 150 words. State the evidence in a clause; give full logs only
+when needed. A probe program and its output are quoted, in a code
+block after the paragraphs, only when they are short (about ten lines)
+or when the problem cannot be understood without them. A simple
+finding is a single paragraph of two or three sentences. Do not
 describe work already done on the fix.
 
 ## Issues from Review Findings
@@ -131,7 +139,10 @@ describe work already done on the fix.
   `HEAD`, because the review may be older than the code.
 - Check for duplicates for each finding.
 - After creation, ask the user before recording the issue number in the
-  review document.
+  report; record it as a line `Issue #N.` at the end of the item, in
+  the format described under "Review Documents" in
+  `.github/skills/github-commit/SKILL.md`, so that the commit that fixes
+  it finds the item.
 
 ## Example
 
@@ -140,11 +151,7 @@ Title: `The task for an npm script ignores the --prefix of a sub-folder`
 Labels: `bug`
 
 ```markdown
-`src/functions/utils.ts`, `createTask()`: for a package in a
-sub-folder of the workspace, the generated command runs `npm run`
-without `--prefix`, so it executes in the workspace root and fails with
-"missing script" (sample workspace `tests/sub-folder-workspace`).
-Pass the package folder as `--prefix`, quoted, as the xpm actions do.
+`src/functions/utils.ts`, `createTask()`: for a package in a sub-folder of the workspace, the generated command runs `npm run` without `--prefix`, so it executes in the workspace root and fails with "missing script" (sample workspace `tests/sub-folder-workspace`). Pass the package folder as `--prefix`, quoted, as the xpm actions do.
 
 Found while fixing #54.
 ```
