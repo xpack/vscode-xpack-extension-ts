@@ -414,12 +414,6 @@ export class IntelliSense implements vscode.Disposable {
           await this.refreshCompileCommands(vscode.FileChangeType.Changed, e)
         })
       )
-      watcherCompileCommandsJson.onDidDelete(
-        this.manager.guard(operation, async (e: vscode.Uri) => {
-          log.trace(`onDidDelete() ${e.fsPath}`)
-          await this.refreshCompileCommands(vscode.FileChangeType.Deleted, e)
-        })
-      )
       watcherCompileCommandsJson.onDidCreate(
         this.manager.guard(operation, async (e: vscode.Uri) => {
           log.trace(`onDidCreate() ${e.fsPath}`)
@@ -427,8 +421,22 @@ export class IntelliSense implements vscode.Disposable {
         })
       )
 
+      // Deleting a folder, as `clean` actions do, may report only the
+      // folder, not the files in it; hence all deletions are watched.
+      const watcherDeletions = vscode.workspace.createFileSystemWatcher(
+        '**/*',
+        true,
+        true,
+        false
+      )
+      watcherDeletions.onDidDelete(
+        this.manager.guard(operation, async (e: vscode.Uri) => {
+          await this.refreshCompileCommands(vscode.FileChangeType.Deleted, e)
+        })
+      )
+
       const context = this.manager.vscodeContext
-      context.subscriptions.push(watcherCompileCommandsJson)
+      context.subscriptions.push(watcherCompileCommandsJson, watcherDeletions)
 
       this.watcherCompileCommandsJson = watcherCompileCommandsJson
     }
@@ -444,39 +452,47 @@ export class IntelliSense implements vscode.Disposable {
     await this.updateCppPropertiesJson()
   }
 
+  /**
+   * Update the `c_cpp_properties.json` files that refer to a
+   * `compile_commands.json` file affected by a file system event.
+   *
+   * @param changeType - The type of the event.
+   * @param uri - The file, or, for deletions, possibly one of the
+   * folders that contain it.
+   * @returns A promise that resolves when the files are up to date.
+   */
   async refreshCompileCommands(
     changeType: vscode.FileChangeType,
     uri: vscode.Uri
   ): Promise<void> {
     const log = this.log
+    const data = this.manager.data
 
-    log.trace(changeType, uri.fsPath)
+    // The root packages of the affected workspace folders.
+    const rootPackages = new Set<DataNodePackage>()
+    for (const node of data.xpmConfigurations) {
+      const compileCommandsFilePath = path.join(
+        node.package.folderPath,
+        node.buildFolderRelativePath,
+        'compile_commands.json'
+      )
 
-    if (changeType === vscode.FileChangeType.Created) {
-      let dataNodePackage: DataNodePackage | undefined
-
-      // Iterate through all configurations and identify the workspace folder
-      // where to update the `c_cpp_properties.json`.
-      for (const node of this.manager.data.xpmConfigurations) {
-        const buildFolderRelativePath = node.buildFolderRelativePath
-        const compileCommandsFilePath = path.join(
-          node.package.folderPath,
-          buildFolderRelativePath,
-          'compile_commands.json'
+      if (
+        compileCommandsFilePath === uri.fsPath ||
+        compileCommandsFilePath.startsWith(uri.fsPath + path.sep)
+      ) {
+        const rootPackage = data.workspaceProjects.find(
+          (project) => project.parent === node.package.parent
         )
-
-        if (
-          compileCommandsFilePath === uri.fsPath &&
-          node.package.folderRelativePath === ''
-        ) {
-          // Process only workspace folders that include top packages.
-          dataNodePackage = node.package
-          break
+        if (rootPackage !== undefined) {
+          rootPackages.add(rootPackage)
         }
       }
-      if (dataNodePackage !== undefined) {
-        await this.updateWorkspaceProjectCCppProperties(dataNodePackage)
-      }
+    }
+
+    for (const rootPackage of rootPackages) {
+      log.trace(changeType, uri.fsPath)
+      await this.updateWorkspaceProjectCCppProperties(rootPackage)
     }
   }
 
