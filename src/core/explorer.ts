@@ -351,15 +351,31 @@ class TreeItemRunnable extends TreeItem {
     this.command = {
       title: 'Edit Script',
       command: 'vscode.open',
-      arguments: [
-        vscode.Uri.file(packageJsonPath),
-        // TODO: add location (range of lines).
-      ],
+      arguments: [vscode.Uri.file(packageJsonPath)],
     }
   }
 
   // --------------------------------------------------------------------------
   // Methods.
+
+  /**
+   * Make a click on the item show where it is defined.
+   *
+   * @param jsonPaths - The possible locations in `package.json`, in the
+   * order of preference.
+   */
+  protected openDefinitionOnClick(jsonPaths: string[][]): void {
+    const packageItem =
+      this.parent instanceof TreeItemConfiguration
+        ? this.parent.parent
+        : this.parent
+
+    this.command = {
+      title: 'Open Definition',
+      command: 'xpack.openDefinition',
+      arguments: [packageItem.packageJsonPath, jsonPaths],
+    }
+  }
 
   async runTask(): Promise<vscode.TaskExecution> {
     return await vscode.tasks.executeTask(this.task)
@@ -391,6 +407,7 @@ export class TreeItemNpmScript extends TreeItemRunnable {
     this.iconPath = new vscode.ThemeIcon('wrench')
     this.tooltip = this.scriptValue
     this.contextValue = 'npmScript'
+    this.openDefinitionOnClick([['scripts', actionName]])
   }
 }
 
@@ -443,6 +460,15 @@ export class TreeItemXpmAction extends TreeItemRunnable {
     this.iconPath = new vscode.ThemeIcon('tools')
     this.tooltip = this.actionValue.join('\n')
     this.contextValue = 'xpmAction'
+
+    // An inherited action is not in its configuration, and a name
+    // generated from a template is not in the file at all.
+    const configurationPath = ['xpack', 'buildConfigurations', parent.name]
+    this.openDefinitionOnClick(
+      parent instanceof TreeItemConfiguration
+        ? [[...configurationPath, 'actions', actionName], configurationPath]
+        : [['xpack', 'actions', actionName]]
+    )
   }
 }
 

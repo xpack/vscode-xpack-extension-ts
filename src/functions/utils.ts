@@ -16,6 +16,7 @@
 
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
+import { findNodeAtLocation, parseTree } from 'jsonc-parser'
 import { minimatch } from 'minimatch'
 
 import * as vscode from 'vscode'
@@ -389,6 +390,35 @@ export function getExcludePatterns(
 ): string[] {
   const exclude = configuration.get<string | string[]>('exclude', [])
   return Array.isArray(exclude) ? exclude : [exclude]
+}
+
+/**
+ * Find where a property is defined in a JSON text.
+ *
+ * @param text - The content of the file.
+ * @param jsonPaths - The names of the properties that lead to the
+ * definition, in the order of preference.
+ * @returns The position of the name of the first property found, with
+ * the quotes, or `undefined` if none of them is in the text.
+ */
+export function findJsonProperty(
+  text: string,
+  jsonPaths: string[][]
+): { offset: number; length: number } | undefined {
+  const root = parseTree(text)
+  if (root === undefined) {
+    return undefined
+  }
+
+  for (const jsonPath of jsonPaths) {
+    // The node is the value; its parent is the property, whose first
+    // child is the name.
+    const name = findNodeAtLocation(root, jsonPath)?.parent?.children?.[0]
+    if (name !== undefined) {
+      return { offset: name.offset, length: name.length }
+    }
+  }
+  return undefined
 }
 
 export function testForExclusionPattern(

@@ -115,6 +115,18 @@ export class Commands implements vscode.Disposable {
       ['xpack.createProjectHelloQemu', () => this.createProjectHelloQemu()],
     ]
 
+    // Not contributed, only invoked by clicking on the tree items.
+    context.subscriptions.push(
+      vscode.commands.registerCommand(
+        'xpack.openDefinition',
+        manager.guard(
+          'Command xpack.openDefinition',
+          (packageJsonPath: string, jsonPaths: string[][]) =>
+            this.openDefinition(packageJsonPath, jsonPaths)
+        )
+      )
+    )
+
     for (const [id, handler] of commands) {
       context.subscriptions.push(
         vscode.commands.registerCommand(
@@ -127,6 +139,40 @@ export class Commands implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
   // Methods.
+
+  /**
+   * Open a `package.json` and select the name of a definition.
+   *
+   * @remarks
+   * The position is searched in the current text of the document, so
+   * that it is right even if the file changed since the last refresh.
+   *
+   * @param packageJsonPath - The absolute path of the file.
+   * @param jsonPaths - The possible locations, in the order of
+   * preference; if none is found, the file is only opened.
+   * @returns A promise that resolves when the file is shown.
+   */
+  async openDefinition(
+    packageJsonPath: string,
+    jsonPaths: string[][]
+  ): Promise<void> {
+    const document = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(packageJsonPath)
+    )
+    const found = utils.findJsonProperty(document.getText(), jsonPaths)
+    const selection =
+      found === undefined
+        ? undefined
+        : new vscode.Range(
+            document.positionAt(found.offset),
+            document.positionAt(found.offset + found.length)
+          )
+
+    await vscode.window.showTextDocument(
+      document,
+      selection === undefined ? {} : { selection }
+    )
+  }
 
   /**
    * Refresh the explorer tree view.

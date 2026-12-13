@@ -38,6 +38,7 @@
     "@xpack/logger": "^6.0.0",
     "@xpack/xpm-lib": "^5.0.0",
     "comment-json": "^5.0.0",
+    "jsonc-parser": "^3.3.1",
     "minimatch": "^10.2.6",
     "vscode-cpptools": "^7.1.1"
   },

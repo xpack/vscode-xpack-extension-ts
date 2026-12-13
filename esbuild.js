@@ -56,6 +56,11 @@ async function main() {
     outfile: "dist/extension.js",
     // The vscode module is provided by the extension host at run time.
     external: ["vscode"],
+    // The default UMD build of jsonc-parser calls require() in a way
+    // that esbuild cannot follow, so the bundle would fail to load.
+    alias: {
+      "jsonc-parser": "./node_modules/jsonc-parser/lib/esm/main.js",
+    },
     logLevel: "warning",
     // CommonJS dependencies use require() for node builtins (e.g.
     // "node:assert"); the ESM output has no require, so provide one.
