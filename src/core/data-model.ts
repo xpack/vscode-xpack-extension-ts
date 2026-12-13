@@ -206,21 +206,25 @@ export class DataModel {
       return
     }
 
-    for (const pattern of exclude) {
-      if (utils.testForExclusionPattern(folderPath, pattern)) {
-        log.trace(`excluded ${folderPath} ${pattern}`)
-        return
+    // As for `npm.exclude`, the patterns are matched against the absolute
+    // path of each folder, and exclude only its own `package.json`, not
+    // those in its subfolders.
+    const excludePattern = exclude.find((pattern) =>
+      utils.testForExclusionPattern(folderPath, pattern)
+    )
+
+    if (excludePattern !== undefined) {
+      log.trace(`excluded ${folderPath} ${excludePattern}`)
+    } else {
+      log.trace(`check folder ${folderPath} `)
+
+      try {
+        await this.#addPackageFromFolder({ folderPath, parentWorkspaceFolder })
+      } catch (err) {
+        // A single bad `package.json` must not abort the search; the
+        // subfolders are still searched.
+        log.warn(`${folderPath}: package ignored, ${(err as Error).message}`)
       }
-    }
-
-    log.trace(`check folder ${folderPath} `)
-
-    try {
-      await this.#addPackageFromFolder({ folderPath, parentWorkspaceFolder })
-    } catch (err) {
-      // A single bad `package.json` must not abort the search; the
-      // subfolders are still searched.
-      log.warn(`${folderPath}: package ignored, ${(err as Error).message}`)
     }
 
     if (depth <= 0) {
