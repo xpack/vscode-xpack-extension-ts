@@ -48,7 +48,7 @@ For further details, please follow the instructions on the
 ## Quick Start
 
 TL;DR: **View** → **Command Palette...** →
-**xPack: Quick Start a Hello World project (C++, CMake)**
+**xPack: Quick Start a Hello World Project (C++, CMake)**
 (however, it is recommended to read the
 [Quick Start](https://xpack.github.io/vscode/quick-start/) page).
 
@@ -107,7 +107,7 @@ compilers run by xpm actions are shown in the **Problems** panel.
 
 The messages of the extension are in the
 **xPack C/C++ Managed Build Tools** channel of the **Output** view,
-also available with the **xPack: Show the log of the xPack extension**
+also available with the **xPack: Show the Log of the xPack Extension**
 command. Set `xpack.loggingLevel` to `debug` or `trace` for details.
 
 Errors in `package.json` are shown in the view and in the **Problems**
@@ -344,11 +344,11 @@ Creating new projects is automated using project templates.
 
 ### Create a Hello World Project
 
-The **Quick Start a Hello World project** command described above creates
+The **Quick Start a Hello World Project** command described above creates
 a C++ project built with CMake.
 
 The full set of options is available when executing the
-**xPack: Create a Hello World project** command, which is an interactive
+**xPack: Create a Hello World Project** command, which is an interactive
 application requiring user input.
 
 The result is similar, but may use different build tools or
