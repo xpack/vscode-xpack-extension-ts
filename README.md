@@ -60,6 +60,58 @@ page in your browser and follow the steps. In addition to being
 a fully functional project, the result can serve as an excellent
 starting point for more complex projects.
 
+The project creation commands ask for a folder without a
+`package.json`, create the project there with `xpm init`, showing its
+output in a terminal, and then offer to open the folder.
+
+## Using the Extension
+
+### Packages
+
+The extension searches the workspace folders for `package.json` files.
+A package is listed if its `package.json` has a `name`, a `version`,
+and at least one npm script or xpm action (in the `xpack` section,
+either directly or in a build configuration).
+
+The folders named `node_modules` or `xpacks`, and those with names
+starting with `.`, are not searched; the depth of the search and other
+exclusions are configurable (see [Settings](#settings)).
+
+### The Explorer View
+
+The packages are shown in the **xpm Actions & npm Scripts** view, in
+the Explorer side bar; the view is present only when there is something
+to show. Click a script or an action to see its definition in
+`package.json`, and use the button on its line to run it. The context
+menu also copies the equivalent command line, for use in a terminal.
+
+Packages with dependencies also have entries to install them.
+
+### Tasks
+
+The scripts and actions are also VS Code tasks, available with
+**Terminal** → **Run Task...** → **xPack**. The messages of the
+compilers run by xpm actions are shown in the **Problems** panel.
+
+### Settings
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `xpack.maxSearchDepthLevel` | `3` | How many levels of folders are searched for `package.json` files. |
+| `xpack.exclude` | `[]` | Glob patterns of folders whose `package.json` is ignored. |
+| `xpack.autoUpdateNpmExclude` | `true` | Add `**/xpacks/**` to the workspace `npm.exclude` setting. |
+| `xpack.loggingLevel` | `info` | The level of the messages in the Output channel. |
+
+### Troubleshooting
+
+The messages of the extension are in the
+**xPack C/C++ Managed Build Tools** channel of the **Output** view,
+also available with the **xPack: Show the log of the xPack extension**
+command. Set `xpack.loggingLevel` to `debug` or `trace` for details.
+
+Errors in `package.json` are shown in the view and in the **Problems**
+panel.
+
 ## How it Works
 
 The **xPack Reproducible Build Framework** is not specific to VS Code; it is a set of portable CLI tools,
