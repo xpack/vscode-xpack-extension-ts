@@ -521,7 +521,11 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
   }
 
   get commandLine(): string {
-    return `xpm ${this.name} -C ${this.quotedFolderPath}`
+    let command = `xpm ${this.name}`
+    if (this.parent instanceof TreeItemConfiguration) {
+      command += ` --config ${utils.quoteForShell(this.parent.name)}`
+    }
+    return `${command} -C ${this.quotedFolderPath}`
   }
 }
 
