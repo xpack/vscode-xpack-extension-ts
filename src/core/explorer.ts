@@ -727,7 +727,6 @@ export class XpackTreeDataProvider
         const treeItemWorkspaceFolder = new TreeItemWorkspaceFolder(
           dataNodeWorkspaceFolder
         )
-        tree.push(treeItemWorkspaceFolder)
         this._addPackages(
           dataNodeWorkspaceFolder.packages,
           treeItemWorkspaceFolder
@@ -735,6 +734,10 @@ export class XpackTreeDataProvider
         treeItemWorkspaceFolder.problems = this._createUnlistedProblems(
           dataNodeWorkspaceFolder
         )
+        // A folder with nothing to show is not listed.
+        if (treeItemWorkspaceFolder.children.length > 0) {
+          tree.push(treeItemWorkspaceFolder)
+        }
       })
       log.trace('items tree created with', tree.length, 'folders')
       return tree
