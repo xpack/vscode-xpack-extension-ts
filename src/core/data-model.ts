@@ -293,13 +293,16 @@ export class DataModel implements vscode.Disposable {
       packageFolderPath: folderPath,
     })
     const jsonPackage = await xpmPackage.readPackageDotJson()
+    if (jsonPackage === undefined) {
+      await this.#checkPackageJson(folderPath)
+      return
+    }
 
     if (xpmPackage.isNpmPackage()) {
       if (
         xpmPackage.hasNpmScripts() ||
         (xpmPackage.isXpmPackage() && xpmPackage.hasXpmActions())
       ) {
-        assert(jsonPackage)
         const dataNodePackage = parentWorkspaceFolder.addPackage({
           folderPath,
           jsonPackage,
@@ -372,6 +375,26 @@ export class DataModel implements vscode.Disposable {
               `evaluated in ${(performance.now() - startTime).toFixed(0)} ms`
           )
         }
+      }
+    }
+  }
+
+  /**
+   * Find out why `@xpack/xpm-lib` could not read the `package.json` of
+   * a folder, since it does not report the reason.
+   *
+   * @param folderPath - The absolute path of the folder.
+   * @returns A promise that resolves if the folder has no
+   * `package.json`, or if the file can now be read and parsed.
+   * @throws An error if the file exists, but cannot be read or parsed.
+   */
+  async #checkPackageJson(folderPath: string): Promise<void> {
+    try {
+      const content = await fs.readFile(path.join(folderPath, 'package.json'))
+      JSON.parse(content.toString())
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw err
       }
     }
   }
