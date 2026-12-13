@@ -196,28 +196,36 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "xpack.treeViewRefresh",
-          "when": "true"
+          "command": "xpack.runNpmScript",
+          "when": "false"
         },
         {
-          "command": "xpack.showLog",
-          "when": "true"
+          "command": "xpack.copyNpmScript",
+          "when": "false"
         },
         {
-          "command": "xpack.createProjectEmpty",
-          "when": "true"
+          "command": "xpack.runNpmCommand",
+          "when": "false"
         },
         {
-          "command": "xpack.createProjectHelloQuick",
-          "when": "true"
+          "command": "xpack.copyNpmCommand",
+          "when": "false"
         },
         {
-          "command": "xpack.createProjectHello",
-          "when": "true"
+          "command": "xpack.runXpmAction",
+          "when": "false"
         },
         {
-          "command": "xpack.createProjectHelloQemu",
-          "when": "true"
+          "command": "xpack.copyXpmAction",
+          "when": "false"
+        },
+        {
+          "command": "xpack.runXpmCommand",
+          "when": "false"
+        },
+        {
+          "command": "xpack.copyXpmCommand",
+          "when": "false"
         }
       ],
       "view/title": [
