@@ -316,8 +316,19 @@ One such file is expected in each build
 folder; it is created by the build system generator when the project is
 prepared, such as during the first build.
 
-Meson creates it by default. CMake creates it only with the Ninja and
-Makefile generators, and only when asked, with
+The build folder of a configuration is given by the
+`buildFolderRelativePath` property, relative to the folder of the
+package; it may be defined in the `properties` of the package or of the
+configuration, and may use substitutions, as in the example above.
+Other property names are not recognised. Without it, the folder is
+`build/<name>`, where `<name>` is the configuration name with each
+sequence of characters other than letters, digits, and path separators
+replaced by a hyphen (for example, `build/Debug-x64` for `Debug x64`).
+If the build is made in another folder, IntelliSense is not configured
+for that configuration.
+
+Meson creates `compile_commands.json` by default. CMake creates it only
+with the Ninja and Makefile generators, and only when asked, with
 `-D CMAKE_EXPORT_COMPILE_COMMANDS=ON` on the command line, or
 `set(CMAKE_EXPORT_COMPILE_COMMANDS ON)` in `CMakeLists.txt`.
 
