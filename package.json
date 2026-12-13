@@ -403,7 +403,8 @@
           "xpmCommand": {
             "type": "string",
             "enum": [
-              "install"
+              "npm",
+              "xpm"
             ],
             "description": "%taskdef.xpmCommand%"
           },

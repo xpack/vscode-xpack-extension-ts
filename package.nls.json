@@ -15,7 +15,7 @@
   "command.createProjectHelloQuick": "Quick Start a Hello World project (C++, CMake)",
   "command.createProjectHello": "Create a Hello World project (C/C++, CMake/meson)",
   "command.createProjectHelloQemu": "Create a Hello World QEMU semihosted project (Arm/RISC-V, C/C++, CMake/meson)",
-  "taskdef.xpmCommand": "The default command to run; the only value is install. Specify exactly one of actionName, scriptName, and xpmCommand.",
+  "taskdef.xpmCommand": "The tool that installs the dependencies, npm or xpm. Specify exactly one of actionName, scriptName, and xpmCommand.",
   "taskdef.scriptName": "The name of the npm script to run. Specify exactly one of actionName, scriptName, and xpmCommand.",
   "taskdef.actionName": "The name of the xpm action to run. Specify exactly one of actionName, scriptName, and xpmCommand.",
   "taskdef.buildConfigurationName": "The name of the build configuration of the action or of the install command; omit it for those of the package itself. Not used with scriptName.",
