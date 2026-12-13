@@ -22,5 +22,7 @@
   "configuration.maxSearchDepthLevel": "The maximum number of folders used in the recursive search for package.json files.",
   "configuration.exclude": "Glob patterns for folders whose `package.json` is ignored. As for `npm.exclude`, each pattern is matched against the absolute path of the folder, for example `**/build`; to also ignore the subfolders, add `**/build/**`.",
   "configuration.autoUpdateNpmExclude": "Automatically add a `**/xpacks/**` line to `npm.exclude` to prevent the npm explorer from listing the `package.json` files inside the xPack dependencies. Applies only to workspaces with an xpm package.",
-  "configuration.loggingLevel": "The xPack extension logging level, used during debugging."
+  "configuration.loggingLevel": "The xPack extension logging level, used during debugging.",
+  "capabilities.untrustedWorkspaces.description": "The extension runs the commands defined in the workspace, writes files into it, and depends on the C/C++ extension, which requires a trusted workspace.",
+  "capabilities.virtualWorkspaces.description": "The extension reads files and runs commands, so it requires a local or remote file system."
 }

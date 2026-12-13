@@ -108,6 +108,16 @@
   "activationEvents": [
     "workspaceContains:**/package.json"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.untrustedWorkspaces.description%"
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.virtualWorkspaces.description%"
+    }
+  },
   "contributes": {
     "commands": [
       {
