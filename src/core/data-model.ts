@@ -564,9 +564,15 @@ export class DataModel {
       throw new Error('Internal error, unknown parent.')
     }
 
+    // The inherited actions of a configuration are not in its JSON, but
+    // are among those already added to it.
+    const actionNames = [
+      ...Object.keys(jsonActions ?? {}),
+      ...parent.xpmActions.map((action) => action.name),
+    ]
     if (
-      jsonActions &&
-      ('install' in jsonActions || 'xpm-install' in jsonActions)
+      actionNames.includes('install') ||
+      actionNames.includes('xpm-install')
     ) {
       // An action with the explicit name `install` or `xpm-install` is present;
       // do not show the default command.
@@ -711,14 +717,6 @@ export class DataModel {
           buildFolderRelativePath: buildConfiguration.buildFolderRelativePath,
         })
 
-        const jsonBuildConfiguration =
-          liquidDataModel.buildConfigurations.getJson(buildConfigurationName)
-
-        this.addXpmCommands({
-          fromJson: jsonBuildConfiguration,
-          parent: dataNodeConfiguration,
-        })
-
         await this.addXpmBuildConfigurationActions({
           liquidDataModel,
           parent: dataNodeConfiguration,
@@ -745,6 +743,14 @@ export class DataModel {
         // The configuration is usable, only some of its actions are not.
         dataNodeConfiguration.errorMessage = errorMessage
       }
+
+      // After the actions, since an inherited one may replace a command.
+      this.addXpmCommands({
+        fromJson: liquidDataModel.buildConfigurations.getJson(
+          buildConfigurationName
+        ),
+        parent: dataNodeConfiguration,
+      })
 
       await this.#yieldIfBusy()
 
