@@ -134,8 +134,8 @@ export class TreeItem extends vscode.TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
-  name: string
-  parent: TreeItem | null = null
+  readonly name: string
+  readonly parent: TreeItem | null = null
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -163,7 +163,7 @@ export class TreeItem extends vscode.TreeItem {
 export class TreeItemWorkspaceFolder extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
-  packages: TreeItemPackage[] = []
+  readonly packages: TreeItemPackage[] = []
 
   /** The problems of the folders whose packages are not listed. */
   problems: TreeItemProblem[] = []
@@ -192,19 +192,19 @@ export class TreeItemPackage extends TreeItem {
   // Members.
 
   // Inherit the null parent and name.
-  packageJsonPath: string
+  readonly packageJsonPath: string
 
-  npmScripts: TreeItemNpmScript[] = []
-  npmCommands: TreeItemNpmCommand[] = []
+  readonly npmScripts: TreeItemNpmScript[] = []
+  readonly npmCommands: TreeItemNpmCommand[] = []
 
-  xpmActions: TreeItemXpmAction[] = []
-  xpmCommands: TreeItemXpmCommand[] = []
+  readonly xpmActions: TreeItemXpmAction[] = []
+  readonly xpmCommands: TreeItemXpmCommand[] = []
 
-  xpmConfigurations: TreeItemConfiguration[] = []
-  invalidConfigurations: TreeItemInvalidConfiguration[] = []
+  readonly xpmConfigurations: TreeItemConfiguration[] = []
+  readonly invalidConfigurations: TreeItemInvalidConfiguration[] = []
   problems: TreeItemProblem[] = []
 
-  dataNode: DataNodePackage
+  readonly dataNode: DataNodePackage
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -304,8 +304,8 @@ export abstract class TreeItemRunnable extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
-  task: vscode.Task
-  parent: TreeItemRunnableParent
+  readonly task: vscode.Task
+  readonly parent: TreeItemRunnableParent
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -393,7 +393,7 @@ export class TreeItemNpmScript extends TreeItemRunnable {
   // --------------------------------------------------------------------------
   // Members.
 
-  scriptValue: string
+  readonly scriptValue: string
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -456,7 +456,7 @@ export class TreeItemXpmAction extends TreeItemRunnable {
   // --------------------------------------------------------------------------
   // Members.
 
-  actionValue: string[]
+  readonly actionValue: string[]
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -535,6 +535,8 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
  * A build configuration that could not be evaluated; it has no actions.
  */
 export class TreeItemInvalidConfiguration extends TreeItem {
+  override readonly parent: TreeItemPackage
+
   /**
    * Create the item.
    *
@@ -565,11 +567,11 @@ export class TreeItemConfiguration extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
-  parent: TreeItemPackage
-  xpmActions: TreeItemXpmAction[] = []
-  xpmCommands: TreeItemXpmCommand[] = []
+  readonly parent: TreeItemPackage
+  readonly xpmActions: TreeItemXpmAction[] = []
+  readonly xpmCommands: TreeItemXpmCommand[] = []
 
-  dataNode: DataNodeConfiguration
+  readonly dataNode: DataNodeConfiguration
 
   // --------------------------------------------------------------------------
   // Constructor.

@@ -44,13 +44,13 @@ export class ExtensionManager implements vscode.Disposable {
   // --------------------------------------------------------------------------
   // Members.
 
-  vscodeContext: vscode.ExtensionContext
-  log: Logger
+  readonly vscodeContext: vscode.ExtensionContext
+  readonly log: Logger
 
-  callbacksRefresh: AsyncVoidFunction[] = []
+  readonly callbacksRefresh: AsyncVoidFunction[] = []
 
   data: DataModel
-  dataCandidates = new Set<DataModel>()
+  readonly dataCandidates = new Set<DataModel>()
 
   /** Completes when the models queued for publication are published. */
   #publicationQueue: Promise<void> = Promise.resolve()
@@ -71,7 +71,7 @@ export class ExtensionManager implements vscode.Disposable {
 
   selectedBuildConfiguration: DataNodeConfiguration | undefined
 
-  onSelectBuildConfiguration: vscode.EventEmitter<DataNodeConfiguration> =
+  readonly onSelectBuildConfiguration =
     new vscode.EventEmitter<DataNodeConfiguration>()
 
   // --------------------------------------------------------------------------

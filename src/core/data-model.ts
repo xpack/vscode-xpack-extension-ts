@@ -868,8 +868,8 @@ export class DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
-  name: string
-  log: Logger
+  readonly name: string
+  readonly log: Logger
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -887,8 +887,8 @@ export class DataNodeWorkspaceFolder extends DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
-  workspaceFolder: vscode.WorkspaceFolder
-  packages: DataNodePackage[] = []
+  readonly workspaceFolder: vscode.WorkspaceFolder
+  readonly packages: DataNodePackage[] = []
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -951,43 +951,43 @@ export class DataNodePackage extends DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
-  parent: DataNodeWorkspaceFolder
+  readonly parent: DataNodeWorkspaceFolder
 
   /**
    * The xPack folder absolute path.
    * The relative path, is available as folderRelativePath.
    */
-  folderPath: string
+  readonly folderPath: string
 
   /**
    * The parsed package.json
    */
-  jsonPackage: xpmLib.JsonNpmPackage
+  readonly jsonPackage: xpmLib.JsonNpmPackage
 
-  npmScripts: DataNodeNpmScript[] = []
+  readonly npmScripts: DataNodeNpmScript[] = []
 
   /**
    * The npm top commands.
    */
-  npmCommands: DataNodeNpmCommand[] = []
+  readonly npmCommands: DataNodeNpmCommand[] = []
 
   /**
    * The xpm top actions.
    */
-  xpmActions: DataNodeXpmAction[] = []
+  readonly xpmActions: DataNodeXpmAction[] = []
 
   /**
    * The xpm top commands.
    */
-  xpmCommands: DataNodeXpmCommand[] = []
+  readonly xpmCommands: DataNodeXpmCommand[] = []
 
   /**
    * The xpm build configurations.
    */
-  xpmConfigurations: DataNodeConfiguration[] = []
+  readonly xpmConfigurations: DataNodeConfiguration[] = []
 
   /** The build configurations that could not be evaluated. */
-  invalidConfigurations: InvalidConfiguration[] = []
+  readonly invalidConfigurations: InvalidConfiguration[] = []
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1139,19 +1139,19 @@ export class DataNodeConfiguration extends DataNode {
   /** The reason why some of the actions could not be evaluated. */
   errorMessage: string | undefined
 
-  parent: DataNodePackage
+  readonly parent: DataNodePackage
 
   /**
    * Configuration actions.
    */
-  xpmActions: DataNodeXpmAction[] = []
+  readonly xpmActions: DataNodeXpmAction[] = []
 
   /**
    * Configuration xpm commands.
    */
-  xpmCommands: DataNodeXpmCommand[] = []
+  readonly xpmCommands: DataNodeXpmCommand[] = []
 
-  buildFolderRelativePath: string
+  readonly buildFolderRelativePath: string
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1234,12 +1234,12 @@ class DataNodeRunnable extends DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
-  parent: DataNodeConfiguration | DataNodePackage
+  readonly parent: DataNodeConfiguration | DataNodePackage
 
   /**
    * The VS Code task to be executed when the Run button is pressed.
    */
-  task: vscode.Task
+  readonly task: vscode.Task
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1296,7 +1296,7 @@ export class DataNodeXpmAction extends DataNodeRunnable {
    * The action value is always normalised to an array of commands,
    * and has all substitutions performed.
    */
-  value: string[]
+  readonly value: string[]
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1365,7 +1365,7 @@ export class DataNodeNpmScript extends DataNodeRunnable {
   /**
    * The script value is always a string
    */
-  value: string
+  readonly value: string
 
   // --------------------------------------------------------------------------
   // Constructor.
