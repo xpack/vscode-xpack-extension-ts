@@ -260,9 +260,7 @@ export class IntelliSense implements vscode.Disposable {
     const otherConfigurations = oldConfigurations.filter(
       (configuration) =>
         !utils.isJsonObject(configuration) ||
-        !obsoleteNames.has(
-          (configuration as JsonCCppPropertiesConfiguration).name
-        )
+        !obsoleteNames.has(configuration.name)
     ) as JsonCCppPropertiesConfiguration[]
     json.configurations = [...managedConfigurations, ...otherConfigurations]
 
@@ -393,10 +391,9 @@ export class IntelliSense implements vscode.Disposable {
     for (const oldConfiguration of oldConfigurations) {
       if (
         utils.isJsonObject(oldConfiguration) &&
-        (oldConfiguration as JsonCCppPropertiesConfiguration).name ===
-          configurationName
+        oldConfiguration.name === configurationName
       ) {
-        return oldConfiguration as JsonCCppPropertiesConfiguration
+        return oldConfiguration as unknown as JsonCCppPropertiesConfiguration
       }
     }
 

@@ -170,14 +170,14 @@ export function createTask({
 
 // --------------------------------------------------------------------------
 
-export function isPrimitive(value: unknown): boolean {
-  return (
-    (typeof value !== 'object' && typeof value !== 'function') || value === null
-  )
-}
-
-export function isJsonObject(value: unknown): boolean {
-  return value !== undefined && !isPrimitive(value) && !Array.isArray(value)
+/**
+ * Check whether a value parsed from JSON is an object.
+ *
+ * @param value - The value.
+ * @returns `true` if it is an object, not `null` and not an array.
+ */
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**
@@ -206,11 +206,10 @@ export function removeInvalidSections<T extends xpmLib.JsonNpmPackage>(
     if (!isJsonObject(parent)) {
       return
     }
-    const object = parent as Record<string, unknown>
-    if (object[key] !== undefined && !isJsonObject(object[key])) {
+    if (parent[key] !== undefined && !isJsonObject(parent[key])) {
       removedNames.push(prefix + key)
       // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-      delete object[key]
+      delete parent[key]
     }
   }
 
@@ -265,20 +264,13 @@ export function toLoggerLevel(setting: LogLevelKey): string {
 }
 
 export function isNonEmptyJsonObject(value: unknown): boolean {
-  return isJsonObject(value) && Object.keys(value as object).length > 0
+  return isJsonObject(value) && Object.keys(value).length > 0
 }
 
 export function hasDependencies(value: unknown): boolean {
   return (
     isNonEmptyJsonObject((value as xpmLib.JsonNpmPackage).dependencies) ||
     isNonEmptyJsonObject((value as xpmLib.JsonNpmPackage).devDependencies)
-  )
-}
-
-export function isPromise(object: unknown): boolean {
-  return (
-    object !== undefined &&
-    Object.prototype.toString.call(object) === '[object Promise]'
   )
 }
 
