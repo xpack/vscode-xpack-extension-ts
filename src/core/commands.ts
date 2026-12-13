@@ -27,6 +27,7 @@
  */
 
 import * as os from 'node:os'
+import * as path from 'node:path'
 
 import * as vscode from 'vscode'
 
@@ -434,7 +435,16 @@ export class Commands implements vscode.Disposable {
       return
     }
 
-    log.trace(uris[0].fsPath)
+    const folderUri = uris[0]
+    log.trace(folderUri.fsPath)
+
+    if (await utils.pathExists(path.join(folderUri.fsPath, 'package.json'))) {
+      await vscode.window.showErrorMessage(
+        `xPack: '${folderUri.fsPath}' already has a package.json, ` +
+          'choose a folder without one.'
+      )
+      return
+    }
 
     const xpmProgramName = 'xpm'
     const taskLabel = [xpmProgramName, ...commandArguments].join(' ')
@@ -443,24 +453,93 @@ export class Commands implements vscode.Disposable {
       xpmProgramName,
       commandArguments,
       vscode.TaskScope.Workspace,
-      uris[0].fsPath,
+      folderUri.fsPath,
       taskLabel,
       { type: 'xPack' },
       log
     )
-    const code = await vscode.tasks.executeTask(task)
-    // Does not wait for the process to terminate.
 
-    // https://code.visualstudio.com/api/references/vscode-api#tasks
-    // onDidEndTaskProcess: Event<TaskProcessEndEvent>
+    const exitCode = await this.#runTaskToEnd(task)
+    log.debug(`'${taskLabel}' exit code: ${String(exitCode)}`)
 
-    const start =
-      vscode.workspace.workspaceFolders !== undefined
-        ? vscode.workspace.workspaceFolders.length
-        : 0
-    vscode.workspace.updateWorkspaceFolders(start, 0, { uri: uris[0] })
+    if (exitCode !== 0) {
+      await vscode.window.showErrorMessage(
+        'xPack: the project was not created; see the task terminal. ' +
+          'Check that xpm is installed (npm install --global xpm).'
+      )
+      return
+    }
 
-    log.trace(code)
+    await this.#offerToOpen(folderUri)
+  }
+
+  /**
+   * Execute a task and wait for it to end.
+   *
+   * @param task - The task.
+   * @returns A promise that resolves to the exit code of the process, or
+   * to `undefined` if the task was terminated or did not start one.
+   */
+  async #runTaskToEnd(task: vscode.Task): Promise<number | undefined> {
+    const exitCodes = new Map<vscode.TaskExecution, number | undefined>()
+    const ended = new Set<vscode.TaskExecution>()
+    const subscriptions: vscode.Disposable[] = []
+    let execution: vscode.TaskExecution | undefined
+
+    try {
+      return await new Promise((resolve, reject) => {
+        // The events may arrive before executeTask() returns.
+        const resolveIfEnded = (): void => {
+          if (execution !== undefined && ended.has(execution)) {
+            resolve(exitCodes.get(execution))
+          }
+        }
+        subscriptions.push(
+          vscode.tasks.onDidEndTaskProcess((event) => {
+            exitCodes.set(event.execution, event.exitCode)
+          }),
+          vscode.tasks.onDidEndTask((event) => {
+            ended.add(event.execution)
+            resolveIfEnded()
+          })
+        )
+        vscode.tasks.executeTask(task).then((value) => {
+          execution = value
+          resolveIfEnded()
+        }, reject)
+      })
+    } finally {
+      subscriptions.forEach((subscription) => {
+        subscription.dispose()
+      })
+    }
+  }
+
+  /**
+   * After a project is created in a folder that is not part of the
+   * workspace, ask whether to open it.
+   *
+   * @param folderUri - The folder of the new project.
+   * @returns A promise that resolves when the choice is carried out.
+   */
+  async #offerToOpen(folderUri: vscode.Uri): Promise<void> {
+    if (vscode.workspace.getWorkspaceFolder(folderUri) !== undefined) {
+      return
+    }
+
+    const openItem = 'Open Folder'
+    const addItem = 'Add to Workspace'
+    const choice = await vscode.window.showInformationMessage(
+      `xPack: the project was created in '${folderUri.fsPath}'.`,
+      openItem,
+      addItem
+    )
+    if (choice === openItem) {
+      await vscode.commands.executeCommand('vscode.openFolder', folderUri)
+    } else if (choice === addItem) {
+      const start = vscode.workspace.workspaceFolders?.length ?? 0
+      vscode.workspace.updateWorkspaceFolders(start, 0, { uri: folderUri })
+    }
   }
 
   // --------------------------------------------------------------------------

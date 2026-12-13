@@ -14,6 +14,7 @@
 
 // ----------------------------------------------------------------------------
 
+import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import { minimatch } from 'minimatch'
 
@@ -257,6 +258,21 @@ export function removeInvalidSections<T extends xpmLib.JsonNpmPackage>(
   }
 
   return { jsonPackage: copy, removedNames }
+}
+
+/**
+ * Tell whether a file or folder exists.
+ *
+ * @param filePath - The absolute path.
+ * @returns A promise that resolves to `true` if it can be accessed.
+ */
+export async function pathExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function isNonEmptyJsonObject(value: unknown): boolean {
