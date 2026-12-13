@@ -342,13 +342,6 @@ export class DataModel {
         }
 
         if (xpmPackage.isXpmPackage()) {
-          if (!utils.isJsonObject(jsonPackage.xpack)) {
-            // If not an object, enforce it, to avoid exceptions.
-            jsonPackage.xpack = {}
-            originalJsonPackage.xpack = {}
-            dataNodePackage.package.isPackageJsonDirty = true
-          }
-
           this.addXpmCommands({
             fromJson: jsonPackage.xpack,
             parent: dataNodePackage,

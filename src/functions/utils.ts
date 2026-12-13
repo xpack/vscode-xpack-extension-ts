@@ -205,8 +205,9 @@ export function isJsonObject(value: unknown): boolean {
 }
 
 /**
- * Copy a `package.json` object without the `scripts`, `actions`, and
- * `buildConfigurations` sections that are not JSON objects.
+ * Copy a `package.json` object without the `scripts`, `xpack`,
+ * `actions`, and `buildConfigurations` sections that are not JSON
+ * objects.
  *
  * @remarks
  * Without this check, a string or an array is enumerated as an object,
@@ -238,6 +239,7 @@ export function removeInvalidSections<T extends xpmLib.JsonNpmPackage>(
   }
 
   check(copy, 'scripts', '')
+  check(copy, 'xpack', '')
 
   const xpack = (copy as { xpack?: unknown }).xpack
   check(xpack, 'actions', 'xpack.')
