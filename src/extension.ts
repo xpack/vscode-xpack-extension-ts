@@ -78,8 +78,8 @@ export async function activate(
     log.info('"ilg-vscode.xpack" requires local workspaces')
   }
 
-  // Register listeners to refresh the explorer when packages change.
-  manager.registerPackageJsonWatchers()
+  // Register a watcher to refresh the explorer when packages change.
+  manager.registerPackageJsonWatcher()
 
   manager.registerWorkspaceFoldersWatcher()
 

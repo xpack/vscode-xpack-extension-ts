@@ -87,7 +87,7 @@ export class Commands implements vscode.Disposable {
 
     // eslint-disable-next-line @typescript-eslint/require-await
     manager.addCallbackRefresh(async () => {
-      this.refresh()
+      this.clearConfigurationPicks()
     })
 
     const context: vscode.ExtensionContext = manager.vscodeContext
@@ -423,7 +423,7 @@ export class Commands implements vscode.Disposable {
 
     log.trace('Command.createProjectEmpty()')
 
-    await this._createXpmProject(['init'])
+    await this.#createXpmProject(['init'])
   }
 
   async createProjectHelloQuick(): Promise<void> {
@@ -431,7 +431,7 @@ export class Commands implements vscode.Disposable {
 
     log.trace('Command.createProjectHelloQuick()')
 
-    await this._createXpmProject([
+    await this.#createXpmProject([
       'init',
       '--template',
       '@xpack/hello-world-template@latest',
@@ -445,7 +445,7 @@ export class Commands implements vscode.Disposable {
 
     log.trace('Command.createProjectHello()')
 
-    await this._createXpmProject([
+    await this.#createXpmProject([
       'init',
       '--template',
       '@xpack/hello-world-template@latest',
@@ -457,14 +457,14 @@ export class Commands implements vscode.Disposable {
 
     log.trace('Command.createProjectHelloQemu()')
 
-    await this._createXpmProject([
+    await this.#createXpmProject([
       'init',
       '--template',
       '@micro-os-plus/hello-world-qemu-template@latest',
     ])
   }
 
-  async _createXpmProject(commandArguments: string[]): Promise<void> {
+  async #createXpmProject(commandArguments: string[]): Promise<void> {
     const log = this.log
 
     log.trace('Command._createProject()')
@@ -597,10 +597,14 @@ export class Commands implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
-  refresh(): void {
+  /**
+   * Forget the build configurations offered for selection, since a new
+   * data model may have others.
+   */
+  clearConfigurationPicks(): void {
     const log = this.log
 
-    log.trace('Commands.refresh()')
+    log.trace('Commands.clearConfigurationPicks()')
 
     this._buildConfigurationPicks = undefined
   }

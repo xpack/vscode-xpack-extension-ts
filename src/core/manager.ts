@@ -368,9 +368,9 @@ export class ExtensionManager implements vscode.Disposable {
   }
 
   /**
-   * Register listeners to refresh the explorer when packages change.
+   * Register a watcher to refresh the explorer when packages change.
    */
-  registerPackageJsonWatchers(): void {
+  registerPackageJsonWatcher(): void {
     const log = this.log
 
     // Register only once.
@@ -378,7 +378,7 @@ export class ExtensionManager implements vscode.Disposable {
       this.watcherPackageJson === undefined &&
       vscode.workspace.workspaceFolders !== undefined
     ) {
-      log.trace('registerPackageJsonWatchers()')
+      log.trace('registerPackageJsonWatcher()')
       const watcherPackageJson =
         vscode.workspace.createFileSystemWatcher('**/package.json')
       const handle = (eventName: string) =>
@@ -459,7 +459,7 @@ export class ExtensionManager implements vscode.Disposable {
               `+${e.added.length.toString()} -${e.removed.length.toString()}`
           )
 
-          this.registerPackageJsonWatchers()
+          this.registerPackageJsonWatcher()
           await this.refresh()
         })
       )

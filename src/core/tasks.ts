@@ -80,7 +80,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
   // Methods.
 
   provideTasks(token: vscode.CancellationToken): vscode.Task[] {
-    this._tasks ??= this.addTasks(token)
+    this._tasks ??= this.collectTasks(token)
 
     return this._tasks
   }
@@ -111,7 +111,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
-  addTasks(token: vscode.CancellationToken): vscode.Task[] {
+  collectTasks(token: vscode.CancellationToken): vscode.Task[] {
     const tasks: vscode.Task[] = []
 
     if (token.isCancellationRequested) {

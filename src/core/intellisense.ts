@@ -239,7 +239,7 @@ export class IntelliSense implements vscode.Disposable {
       ? json.configurations
       : []
 
-    const managedConfigurations = await this.updateCompileCommandsReferences(
+    const managedConfigurations = await this.buildCppConfigurations(
       dataNodeWorkspaceFolder,
       oldConfigurations
     )
@@ -294,7 +294,7 @@ export class IntelliSense implements vscode.Disposable {
    * @returns The new list of configurations, in the order of the build
    * configurations.
    */
-  async updateCompileCommandsReferences(
+  async buildCppConfigurations(
     dataNodeWorkspaceFolder: DataNodeWorkspaceFolder,
     oldConfigurations: unknown[]
   ): Promise<JsonCCppPropertiesConfiguration[]> {
@@ -315,11 +315,10 @@ export class IntelliSense implements vscode.Disposable {
 
         // First try to identify an existing configuration;
         // if not found, create a new empty one.
-        const currentJsonConfiguration =
-          this.prepareCCppPropertiesConfiguration(
-            globalConfigurationName,
-            oldConfigurations
-          )
+        const currentJsonConfiguration = this.findOrCreateCppConfiguration(
+          globalConfigurationName,
+          oldConfigurations
+        )
         newConfigurations.push(currentJsonConfiguration)
 
         // Get the variable value (via substitutions).
@@ -386,7 +385,7 @@ export class IntelliSense implements vscode.Disposable {
    * @returns Either an existing configuration or a new one. The new one
    * is not added to any array.
    */
-  prepareCCppPropertiesConfiguration(
+  findOrCreateCppConfiguration(
     configurationName: string,
     oldConfigurations: unknown[]
   ): JsonCCppPropertiesConfiguration {

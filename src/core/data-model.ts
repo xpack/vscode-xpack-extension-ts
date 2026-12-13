@@ -927,8 +927,7 @@ export class DataNodeWorkspaceFolder extends DataNode {
     workspaceFolder: vscode.WorkspaceFolder
     log: Logger
   }) {
-    // Use the index to generate unique names.
-    super({ name: workspaceFolder.index.toString(), log })
+    super({ name: workspaceFolder.name, log })
     this.workspaceFolder = workspaceFolder
 
     log.trace(
