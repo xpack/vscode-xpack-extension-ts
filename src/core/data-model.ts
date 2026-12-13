@@ -169,23 +169,22 @@ export class DataModel {
           new DataNodeWorkspaceFolder({ workspaceFolder, log: this.log })
       )
 
-      const promises: Promise<void>[] = []
-
-      this.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
-        const folderConfiguration = vscode.workspace.getConfiguration(
-          'xpack',
-          dataNodeWorkspaceFolder.workspaceFolder.uri
-        )
-        const excludeArray = utils.getExcludePatterns(folderConfiguration)
-        log.trace(`excludeArray [${excludeArray.join(',')}]`)
-        const promise = this.#findPackageJsonFilesRecursive({
-          folderPath: dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath,
-          depth: folderConfiguration.get<number>('maxSearchDepthLevel', 3),
-          parentWorkspaceFolder: dataNodeWorkspaceFolder,
-          exclude: excludeArray,
-        })
-        promises.push(promise)
-      })
+      const promises = this.workspaceFolders.map(
+        async (dataNodeWorkspaceFolder) => {
+          const folderConfiguration = vscode.workspace.getConfiguration(
+            'xpack',
+            dataNodeWorkspaceFolder.workspaceFolder.uri
+          )
+          const excludeArray = utils.getExcludePatterns(folderConfiguration)
+          log.trace(`excludeArray [${excludeArray.join(',')}]`)
+          await this.#findPackageJsonFilesRecursive({
+            folderPath: dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath,
+            depth: folderConfiguration.get<number>('maxSearchDepthLevel', 3),
+            parentWorkspaceFolder: dataNodeWorkspaceFolder,
+            exclude: excludeArray,
+          })
+        }
+      )
       if (!this.cancellation.token.isCancellationRequested) {
         await Promise.all(promises)
       }
@@ -278,20 +277,16 @@ export class DataModel {
       return
     }
 
-    // .map() confuses the linter, which enforces await.
-    const promises: Promise<void>[] = []
-    filteredFolders.forEach((entry) => {
-      promises.push(
-        this.#findPackageJsonFilesRecursive({
+    await Promise.all(
+      filteredFolders.map(async (entry) => {
+        await this.#findPackageJsonFilesRecursive({
           folderPath: path.join(folderPath, entry.name),
           depth: depth - 1,
           parentWorkspaceFolder,
           exclude,
         })
-      )
-    })
-
-    await Promise.all(promises)
+      })
+    )
   }
 
   /**

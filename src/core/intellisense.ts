@@ -145,20 +145,19 @@ export class IntelliSense implements vscode.Disposable {
 
     log.trace('IntelliSense.updateCppPropertiesJson()')
 
-    const promises: Promise<void>[] = []
-    this.manager.data.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
-      // Do not touch the folders without build configurations.
-      const hasConfigurations = dataNodeWorkspaceFolder.packages.some(
-        (dataNodePackage) => dataNodePackage.xpmConfigurations.length > 0
-      )
-      if (hasConfigurations) {
-        promises.push(
-          this.updateWorkspaceFolderCCppProperties(dataNodeWorkspaceFolder)
+    // Do not touch the folders without build configurations.
+    const workspaceFolders = this.manager.data.workspaceFolders.filter(
+      (dataNodeWorkspaceFolder) =>
+        dataNodeWorkspaceFolder.packages.some(
+          (dataNodePackage) => dataNodePackage.xpmConfigurations.length > 0
         )
-      }
-    })
+    )
 
-    await Promise.all(promises)
+    await Promise.all(
+      workspaceFolders.map(async (dataNodeWorkspaceFolder) => {
+        await this.updateWorkspaceFolderCCppProperties(dataNodeWorkspaceFolder)
+      })
+    )
   }
 
   /**
