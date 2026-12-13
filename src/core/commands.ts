@@ -26,14 +26,11 @@
  * https://code.visualstudio.com/api/references/contribution-points#contributes.menus
  */
 
-import * as fs from 'node:fs/promises'
 import * as os from 'node:os'
 
 import * as vscode from 'vscode'
 
 import { Logger } from '@xpack/logger'
-
-import * as xpmLib from '@xpack/xpm-lib'
 
 import { ExtensionManager, BuildConfigurationPick } from './manager.js'
 
@@ -46,8 +43,6 @@ import {
   TreeItemNpmScript,
   TreeItemXpmCommand,
 } from './explorer.js'
-
-import { MessageItemConfirmation } from './definitions.js'
 
 import * as utils from '../functions/utils.js'
 import { DataNodeConfiguration } from './data-model.js'
@@ -106,14 +101,6 @@ export class Commands implements vscode.Disposable {
       ['xpack.copyXpmAction', (item) => this.copyXpmAction(item)],
       ['xpack.runXpmCommand', (item) => this.runXpmCommand(item)],
       ['xpack.copyXpmCommand', (item) => this.copyXpmCommand(item)],
-      ['xpack.addConfiguration', (item) => this.addConfiguration(item)],
-      ['xpack.addAction', (item) => this.addXpmAction(item)],
-      ['xpack.removeAction', (item) => this.removeAction(item)],
-      [
-        'xpack.duplicateConfiguration',
-        (item) => this.duplicateConfiguration(item),
-      ],
-      ['xpack.removeConfiguration', (item) => this.removeConfiguration(item)],
       ['xpack.createProjectEmpty', () => this.createProjectEmpty()],
       ['xpack.createProjectHelloQuick', () => this.createProjectHelloQuick()],
       ['xpack.createProjectHello', () => this.createProjectHello()],
@@ -347,253 +334,6 @@ export class Commands implements vscode.Disposable {
     }
   }
 
-  async addConfiguration(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    if (treeItem instanceof TreeItemPackage) {
-      log.trace(`addConfiguration() to package '${treeItem.name}'`)
-    } else {
-      return
-    }
-
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-
-    const configurationName = await vscode.window.showInputBox({
-      prompt: 'New configuration name',
-      placeHolder: 'Prefer capitalised words, dash separated',
-      validateInput: (value) =>
-        utils.validateNewName(
-          value,
-          jsonPackage.xpack.buildConfigurations ?? {}
-        ),
-    })
-    if (configurationName === undefined) {
-      return
-    }
-    log.trace(configurationName)
-
-    jsonPackage.xpack.buildConfigurations ??= {}
-    jsonPackage.xpack.buildConfigurations[configurationName] = {
-      properties: {},
-      actions: {},
-    }
-    log.trace(jsonPackage)
-
-    await this.writePackageJson(treeItem.packageJsonPath, jsonPackage)
-  }
-
-  async addXpmAction(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    let treeItemPackage
-    if (treeItem instanceof TreeItemPackage) {
-      log.trace(`addXpmAction() to package '${treeItem.name}'`)
-      treeItemPackage = treeItem
-    } else if (treeItem instanceof TreeItemConfiguration) {
-      log.trace(`addXpmAction() to configuration ${treeItem.name}`)
-      treeItemPackage = treeItem.parent
-    } else {
-      return
-    }
-
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItemPackage.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-
-    let fromJson: xpmLib.JsonXpack | xpmLib.JsonBuildConfigurationContent =
-      jsonPackage.xpack
-    if (treeItem instanceof TreeItemConfiguration) {
-      const jsonConfigurations: xpmLib.JsonBuildConfigurations | undefined =
-        jsonPackage.xpack.buildConfigurations
-      if (jsonConfigurations !== undefined) {
-        fromJson = jsonConfigurations[treeItem.name]
-      }
-    }
-
-    const actionName = await vscode.window.showInputBox({
-      prompt: 'Enter the name of the new action',
-      placeHolder: 'Prefer lowercase words, dash separated',
-      validateInput: (value) =>
-        utils.validateNewName(value, fromJson.actions ?? {}),
-    })
-    if (actionName === undefined) {
-      return
-    }
-    log.trace(actionName)
-
-    fromJson.actions ??= {}
-    fromJson.actions[actionName] = []
-
-    log.trace(jsonPackage)
-
-    await this.writePackageJson(treeItemPackage.packageJsonPath, jsonPackage)
-  }
-
-  async removeAction(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    if (treeItem instanceof TreeItemXpmAction) {
-      log.trace(`removeAction() '${treeItem.name}'`)
-    } else {
-      return
-    }
-
-    const actionName: string = treeItem.name
-    const chosen =
-      await vscode.window.showInformationMessage<MessageItemConfirmation>(
-        `Do you really want to remove action '${actionName}'?`,
-        { modal: true },
-        { title: 'Remove', isConfirmed: true }
-      )
-    if (!chosen?.isConfirmed) {
-      return
-    }
-
-    const treeItemPackage: TreeItemPackage = treeItem.parent.package
-
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItemPackage.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-    let jsonActions: xpmLib.JsonActions | undefined = jsonPackage.xpack.actions
-    if (treeItem.parent instanceof TreeItemConfiguration) {
-      const buildConfigurationName = treeItem.parent.name
-
-      const buildConfigurations = jsonPackage.xpack.buildConfigurations
-
-      if (buildConfigurations?.[buildConfigurationName] === undefined) {
-        await vscode.window.showErrorMessage(
-          `Build configuration '${buildConfigurationName}' not found.`
-        )
-        return
-      }
-      jsonActions = (
-        buildConfigurations[
-          buildConfigurationName
-        ] as xpmLib.JsonBuildConfigurationContent
-      ).actions
-    }
-
-    if (jsonActions !== undefined) {
-      // Finally permanently remove the action.
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-      delete jsonActions[actionName]
-    }
-
-    await this.writePackageJson(treeItemPackage.packageJsonPath, jsonPackage)
-  }
-
-  async duplicateConfiguration(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    if (treeItem instanceof TreeItemConfiguration) {
-      log.trace(`duplicateConfiguration() '${treeItem.name}'`)
-    } else {
-      return
-    }
-
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.parent.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-    const buildConfigurations = jsonPackage.xpack.buildConfigurations
-
-    const configurationName = await vscode.window.showInputBox({
-      prompt: 'Enter the name of the new configuration',
-      placeHolder: 'Prefer capitalised words, dash separated',
-      validateInput: (value) =>
-        utils.validateNewName(value, buildConfigurations ?? {}),
-    })
-    if (configurationName === undefined) {
-      return
-    }
-    log.trace(configurationName)
-
-    if (buildConfigurations !== undefined) {
-      const sourceBuildConfiguration =
-        buildConfigurations[treeItem.dataNode.name]
-      buildConfigurations[configurationName] = {
-        ...sourceBuildConfiguration,
-      }
-      log.trace(jsonPackage)
-
-      await this.writePackageJson(treeItem.parent.packageJsonPath, jsonPackage)
-    }
-  }
-
-  async removeConfiguration(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    if (treeItem instanceof TreeItemConfiguration) {
-      log.trace(`removeConfiguration() '${treeItem.name}'`)
-    } else {
-      return
-    }
-
-    const buildConfigurationName = treeItem.dataNode.name
-    const chosen =
-      await vscode.window.showInformationMessage<MessageItemConfirmation>(
-        'Do you really want to remove configuration ' +
-          `'${buildConfigurationName}'?`,
-        { modal: true },
-        { title: 'Remove', isConfirmed: true }
-      )
-    if (!chosen?.isConfirmed) {
-      return
-    }
-
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.parent.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-    const buildConfigurations = jsonPackage.xpack.buildConfigurations
-
-    if (buildConfigurations !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-      delete buildConfigurations[buildConfigurationName]
-    }
-
-    await this.writePackageJson(treeItem.parent.packageJsonPath, jsonPackage)
-  }
-
-  /**
-   * Write an edited `package.json` file back.
-   *
-   * @remarks
-   * The indentation (tabs or a number of spaces) and the line endings
-   * (LF or CRLF) of the existing file are preserved, so that only the
-   * edited lines appear as changed. If the file cannot be read, it is
-   * written with 2 spaces and LF.
-   *
-   * @param filePath - The absolute path of the `package.json` file.
-   * @param jsonPackage - The edited package content.
-   * @returns A promise that resolves when the file is written.
-   */
-  async writePackageJson(
-    filePath: string,
-    jsonPackage: xpmLib.JsonXpmPackage
-  ): Promise<void> {
-    const log = this.log
-
-    let fileOldContent: string | undefined
-    try {
-      fileOldContent = await fs.readFile(filePath, 'utf8')
-    } catch {
-      // The defaults are used.
-    }
-
-    const indentation = utils.detectJsonIndentation(fileOldContent)
-    const lineEnding = utils.detectLineEnding(fileOldContent)
-
-    // JSON.stringify() emits only LF, since line breaks in strings are
-    // escaped; replace them with the original line ending.
-    const fileNewContent = (
-      JSON.stringify(jsonPackage, null, indentation) + '\n'
-    ).replace(/\n/g, lineEnding)
-
-    await fs.writeFile(filePath, fileNewContent)
-    log.trace(`${filePath} written back`)
-  }
-
-  // --------------------------------------------------------------------------
-
-  /**
-   * Select the build configuration. Currently Not used.
-   */
   async selectBuildConfiguration(): Promise<void> {
     const log = this.log
 

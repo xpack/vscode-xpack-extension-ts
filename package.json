@@ -176,31 +176,6 @@
         "command": "xpack.copyXpmCommand",
         "title": "%command.copyXpmCommand%",
         "icon": "$(run)"
-      },
-      {
-        "command": "xpack.addConfiguration",
-        "title": "%command.addConfiguration%",
-        "icon": "$(empty-window)"
-      },
-      {
-        "command": "xpack.duplicateConfiguration",
-        "title": "%command.duplicateConfiguration%",
-        "icon": "$(multiple-windows)"
-      },
-      {
-        "command": "xpack.removeConfiguration",
-        "title": "%command.removeConfiguration%",
-        "icon": "$(trash)"
-      },
-      {
-        "command": "xpack.addAction",
-        "title": "%command.addAction%",
-        "icon": "$(add)"
-      },
-      {
-        "command": "xpack.removeAction",
-        "title": "%command.removeAction%",
-        "icon": "$(trash)"
       }
     ],
     "menus": {
@@ -293,61 +268,6 @@
           "command": "xpack.copyXpmCommand",
           "when": "view == xPackActions && viewItem == xpmCommand",
           "group": "navigation"
-        },
-        {
-          "command": "xpack.addConfiguration",
-          "when": "view == xPackActions && viewItem == package",
-          "group": "inline"
-        },
-        {
-          "command": "xpack.addConfiguration",
-          "when": "view == xPackActions && viewItem == package",
-          "group": "navigation"
-        },
-        {
-          "command": "xpack.removeConfiguration",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "inline"
-        },
-        {
-          "command": "xpack.removeConfiguration",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "navigation"
-        },
-        {
-          "command": "xpack.addAction",
-          "when": "view == xPackActions && viewItem == package",
-          "group": "inline"
-        },
-        {
-          "command": "xpack.addAction",
-          "when": "view == xPackActions && viewItem == package",
-          "group": "navigation"
-        },
-        {
-          "command": "xpack.addAction",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "inline"
-        },
-        {
-          "command": "xpack.addAction",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "navigation"
-        },
-        {
-          "command": "xpack.duplicateConfiguration",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "inline"
-        },
-        {
-          "command": "xpack.duplicateConfiguration",
-          "when": "view == xPackActions && viewItem == configuration",
-          "group": "navigation"
-        },
-        {
-          "command": "xpack.removeAction",
-          "when": "view == xPackActions && viewItem == xpmAction",
-          "group": "navigation@9"
         }
       ]
     },

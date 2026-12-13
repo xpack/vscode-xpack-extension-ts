@@ -74,10 +74,8 @@ triggers `manager.refresh()`.
   `xpmAction`, and so on) drives the `view/item/context` menus in
   `package.json`.
 - [src/core/commands.ts](src/core/commands.ts) — implementation of all
-  `xpack.*` commands: running/copying scripts and actions, adding,
-  duplicating, and removing configurations and actions (by editing
-  `package.json`), and the project creation commands (which invoke
-  `xpm init` with templates).
+  `xpack.*` commands: running/copying scripts and actions, and the
+  project creation commands (which invoke `xpm init` with templates).
 - [src/core/tasks.ts](src/core/tasks.ts) — the `xPack` task provider;
   the task definition shape is `XpackTaskDefinition` in
   [src/core/definitions.ts](src/core/definitions.ts) and must match
