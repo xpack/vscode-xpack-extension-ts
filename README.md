@@ -227,18 +227,15 @@ configuration, shown in the status bar.
 
 ![Active Configuration](assets/docs-images/switch-configs.png)
 
-## IntelliSense Enabled Only for Top-Level Folders
+## IntelliSense in Folders with Multiple Packages
 
-TL;DR: open separate projects/packages as separate workspace folders.
+The xPack extension writes one `.vscode/c_cpp_properties.json` file in
+each workspace folder that has build configurations, also when the
+packages are in sub-folders. The file lists the configurations of all
+the packages in the folder; the names of those from sub-folders are
+prefixed with the sub-folder path.
 
-Due to the specifics of the VS Code C/C++ extension, IntelliSense is
-available only if the package is in the root of the workspace folder.
-
-In other words, when opening a workspace folder which includes multiple
-packages, IntelliSense will not be enabled.
-
-The correct solution is to open all packages as workspace folders, either
-separately or via a `*.code-workspace` file.
+Select the configuration to be used by IntelliSense in the status bar.
 
 ## IntelliSense Available Only After the First Build
 

@@ -40,7 +40,7 @@ import { Logger } from '@xpack/logger'
 
 import * as utils from '../functions/utils.js'
 import { ExtensionManager } from './manager.js'
-import { DataNodePackage, DataNodeWorkspaceFolder } from './data-model.js'
+import { DataNodeWorkspaceFolder } from './data-model.js'
 
 // ----------------------------------------------------------------------------
 
@@ -146,9 +146,17 @@ export class IntelliSense implements vscode.Disposable {
     log.trace('IntelliSense.updateCppPropertiesJson()')
 
     const promises: Promise<void>[] = []
-    this.manager.data.workspaceProjects.forEach((dataNodePackage) =>
-      promises.push(this.updateWorkspaceProjectCCppProperties(dataNodePackage))
-    )
+    this.manager.data.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
+      // Do not touch the folders without build configurations.
+      const hasConfigurations = dataNodeWorkspaceFolder.packages.some(
+        (dataNodePackage) => dataNodePackage.xpmConfigurations.length > 0
+      )
+      if (hasConfigurations) {
+        promises.push(
+          this.updateWorkspaceFolderCCppProperties(dataNodeWorkspaceFolder)
+        )
+      }
+    })
 
     await Promise.all(promises)
   }
@@ -170,21 +178,18 @@ export class IntelliSense implements vscode.Disposable {
    * makes the C/C++ extension reload it. A file that cannot be read or
    * parsed is left untouched, as it may be in the middle of an edit.
    *
-   * @param dataNodePackage - The package at the root of the workspace
-   * folder.
+   * @param dataNodeWorkspaceFolder - The workspace folder.
    * @returns A promise that resolves when the file is up to date.
    */
-  async updateWorkspaceProjectCCppProperties(
-    dataNodePackage: DataNodePackage
+  async updateWorkspaceFolderCCppProperties(
+    dataNodeWorkspaceFolder: DataNodeWorkspaceFolder
   ): Promise<void> {
     const log = this.log
 
-    log.trace(dataNodePackage.folderPath)
+    const folderPath = dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath
+    log.trace(folderPath)
 
-    const vscodeFolderPath: string = path.join(
-      dataNodePackage.folderPath,
-      '.vscode'
-    )
+    const vscodeFolderPath: string = path.join(folderPath, '.vscode')
 
     const jsonFilePath: string = path.join(
       vscodeFolderPath,
@@ -234,7 +239,7 @@ export class IntelliSense implements vscode.Disposable {
       : []
 
     json.configurations = await this.updateCompileCommandsReferences(
-      dataNodePackage,
+      dataNodeWorkspaceFolder,
       oldConfigurations
     )
 
@@ -264,25 +269,21 @@ export class IntelliSense implements vscode.Disposable {
    * Create the list of C/C++ configurations, one for each visible xpm
    * build configuration of the packages in the workspace folder.
    *
-   * @param dataNodePackage - The package at the root of the workspace
-   * folder.
+   * @param dataNodeWorkspaceFolder - The workspace folder.
    * @param oldConfigurations - The entries currently in the file, reused
    * when their names match.
    * @returns The new list of configurations, in the order of the build
    * configurations.
    */
   async updateCompileCommandsReferences(
-    dataNodePackage: DataNodePackage,
+    dataNodeWorkspaceFolder: DataNodeWorkspaceFolder,
     oldConfigurations: unknown[]
   ): Promise<JsonCCppPropertiesConfiguration[]> {
     const log = this.log
 
     const newConfigurations: JsonCCppPropertiesConfiguration[] = []
 
-    const parentWorkspaceFolder: DataNodeWorkspaceFolder =
-      dataNodePackage.parent
-
-    for (const childDataNodePackage of parentWorkspaceFolder.packages) {
+    for (const childDataNodePackage of dataNodeWorkspaceFolder.packages) {
       // eslint-disable-next-line max-len
       for (const dataNodeConfiguration of childDataNodePackage.xpmConfigurations) {
         const globalConfigurationName =
@@ -466,11 +467,8 @@ export class IntelliSense implements vscode.Disposable {
     uri: vscode.Uri
   ): Promise<void> {
     const log = this.log
-    const data = this.manager.data
-
-    // The root packages of the affected workspace folders.
-    const rootPackages = new Set<DataNodePackage>()
-    for (const node of data.xpmConfigurations) {
+    const workspaceFolders = new Set<DataNodeWorkspaceFolder>()
+    for (const node of this.manager.data.xpmConfigurations) {
       const compileCommandsFilePath = path.join(
         node.package.folderPath,
         node.buildFolderRelativePath,
@@ -481,18 +479,13 @@ export class IntelliSense implements vscode.Disposable {
         compileCommandsFilePath === uri.fsPath ||
         compileCommandsFilePath.startsWith(uri.fsPath + path.sep)
       ) {
-        const rootPackage = data.workspaceProjects.find(
-          (project) => project.parent === node.package.parent
-        )
-        if (rootPackage !== undefined) {
-          rootPackages.add(rootPackage)
-        }
+        workspaceFolders.add(node.package.parent)
       }
     }
 
-    for (const rootPackage of rootPackages) {
+    for (const workspaceFolder of workspaceFolders) {
       log.trace(changeType, uri.fsPath)
-      await this.updateWorkspaceProjectCCppProperties(rootPackage)
+      await this.updateWorkspaceFolderCCppProperties(workspaceFolder)
     }
   }
 

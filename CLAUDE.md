@@ -81,8 +81,8 @@ triggers `manager.refresh()`.
   [src/core/definitions.ts](src/core/definitions.ts) and must match
   `contributes.taskDefinitions` in `package.json`.
 - [src/core/intellisense.ts](src/core/intellisense.ts) — writes
-  `.vscode/c_cpp_properties.json` for each workspace project, with one
-  configuration per xpm build configuration pointing at its
+  `.vscode/c_cpp_properties.json` for each workspace folder that has
+  build configurations, with one configuration per xpm build configuration pointing at its
   `compile_commands.json`, and watches those files. The
   `XpackCppConfigurationProvider` (custom configuration provider via
   `vscode-cpptools`) exists but its registration (`_register()`) is

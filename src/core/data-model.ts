@@ -49,7 +49,6 @@ export class DataModel {
   // Members.
 
   workspaceFolders: DataNodeWorkspaceFolder[] = []
-  workspaceProjects: DataNodePackage[] = []
   packages: DataNodePackage[] = []
   xpmConfigurations: DataNodeConfiguration[] = []
 
@@ -323,12 +322,6 @@ export class DataModel {
         })
 
         this.packages.push(dataNodePackage)
-
-        if (dataNodePackage.folderRelativePath === '') {
-          // If the package is in the root of the workspace folder,
-          // it is a project.
-          this.workspaceProjects.push(dataNodePackage)
-        }
 
         if (xpmPackage.hasNpmScripts()) {
           this.addNpmCommands({
