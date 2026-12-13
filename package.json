@@ -309,9 +309,10 @@
       "title": "xPack C/C++ Build Tools",
       "properties": {
         "xpack.maxSearchDepthLevel": {
-          "type": "number",
+          "type": "integer",
+          "minimum": 0,
           "default": 3,
-          "description": "%configuration.maxSearchDepthLevel%",
+          "markdownDescription": "%configuration.maxSearchDepthLevel%",
           "scope": "resource"
         },
         "xpack.exclude": {
@@ -322,7 +323,8 @@
           "items": {
             "type": "string"
           },
-          "description": "%configuration.exclude%",
+          "default": [],
+          "markdownDescription": "%configuration.exclude%",
           "scope": "resource"
         },
         "xpack.autoUpdateNpmExclude": {
@@ -334,7 +336,7 @@
         "xpack.loggingLevel": {
           "type": "string",
           "default": "info",
-          "description": "%configuration.loggingLevel%",
+          "markdownDescription": "%configuration.loggingLevel%",
           "enum": [
             "trace",
             "debug",

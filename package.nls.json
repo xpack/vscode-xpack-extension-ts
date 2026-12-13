@@ -20,10 +20,10 @@
   "taskdef.actionName": "The name of the xpm action to customize.",
   "taskdef.buildConfigurationName": "The name of the xpm build configuration where the action is defined. If omitted, the action does not belong to a configuration, but to the package.",
   "taskdef.packageFolderRelativePath": "The path to the package that provides the action. If omitted the root of the workspace folder is used.",
-  "configuration.maxSearchDepthLevel": "The maximum number of folders used in the recursive search for package.json files.",
-  "configuration.exclude": "Glob patterns for folders whose `package.json` is ignored. As for `npm.exclude`, each pattern is matched against the absolute path of the folder, for example `**/build`; to also ignore the subfolders, add `**/build/**`.",
+  "configuration.maxSearchDepthLevel": "How many levels of folders below each workspace folder are searched for `package.json` files. With `0`, only the workspace folder itself is searched; with the default, `3`, a folder such as `a/b/c` is still searched. Folders named `node_modules` or `xpacks`, folders with names starting with `.`, and symbolic links to folders are never searched.",
+  "configuration.exclude": "Glob patterns for folders whose `package.json` is ignored; by default, none. As for `npm.exclude`, each pattern is matched against the absolute path of the folder. For example, `**/build` ignores the folders named `build`, but their subfolders are still searched; add `**/build/**` to ignore those too.",
   "configuration.autoUpdateNpmExclude": "Automatically add a `**/xpacks/**` line to the workspace `npm.exclude` setting, keeping the entries in effect, to prevent the npm explorer from listing the `package.json` files inside the xPack dependencies. Applies only to workspaces with an xpm package.",
-  "configuration.loggingLevel": "The level of the messages written to the `xPack C/C++ Managed Build Tools` Output channel.",
+  "configuration.loggingLevel": "The level of the messages written to the `xPack C/C++ Managed Build Tools` channel of the Output view; the default is `info`. The `debug` and `trace` levels add details, for example, at `trace`, the excluded folders. A change applies immediately.",
   "capabilities.untrustedWorkspaces.description": "The extension runs the commands defined in the workspace, writes files into it, and depends on the C/C++ extension, which requires a trusted workspace.",
   "capabilities.virtualWorkspaces.description": "The extension reads files and runs commands, so it requires a local or remote file system."
 }
