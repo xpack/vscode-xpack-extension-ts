@@ -48,9 +48,7 @@ import { packageJsonFileName } from './definitions.js'
 // ----------------------------------------------------------------------------
 
 type ActionsTree =
-  | TreeItemWorkspaceFolder[]
-  | (TreeItemPackage | TreeItemProblem)[]
-  | TreeItemEmpty[]
+  TreeItemWorkspaceFolder[] | (TreeItemPackage | TreeItemProblem)[]
 type TreeItemRunnableParent = TreeItemPackage | TreeItemConfiguration
 type TreeItemPackageChild =
   | TreeItemNpmScript
@@ -634,21 +632,6 @@ export class TreeItemProblem extends TreeItem {
 
 // ----------------------------------------------------------------------------
 
-// An empty tree when there are no xPacks.
-class TreeItemEmpty extends TreeItem {
-  // --------------------------------------------------------------------------
-  // Constructor.
-
-  constructor(message: string) {
-    super(message, vscode.TreeItemCollapsibleState.None, '')
-
-    this.contextValue = 'empty'
-    this.tooltip = 'xpm packages need the xpack property in package.json.'
-  }
-}
-
-// ----------------------------------------------------------------------------
-
 /**
  * The data provider for the xpm Actions & npm Scripts tree view.
  */
@@ -697,12 +680,6 @@ export class XpackTreeDataProvider
     log.trace('XpackTreeDataProvider._createTree()')
 
     // Basically replicate the data model tree created by the manager.
-
-    const { packages, problems } = this.manager.data
-    if (packages.length === 0 && problems.length === 0) {
-      log.trace('empty tree')
-      return [new TreeItemEmpty('No xpm packges identified.')]
-    }
 
     if (this.manager.data.workspaceFolders.length > 1) {
       // If multiple workspace folders, the tree has aditional levels.
@@ -904,21 +881,19 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemPackage
   ): void {
     dataNodeConfigurations.forEach((dataNodeConfiguration) => {
-      if (!dataNodeConfiguration.hidden) {
-        const treeItemConfiguration = parentTreeItem.addConfiguration(
-          dataNodeConfiguration
-        )
+      const treeItemConfiguration = parentTreeItem.addConfiguration(
+        dataNodeConfiguration
+      )
 
-        this._addXpmActions(
-          dataNodeConfiguration.xpmActions,
-          treeItemConfiguration
-        )
+      this._addXpmActions(
+        dataNodeConfiguration.xpmActions,
+        treeItemConfiguration
+      )
 
-        this._addXpmCommands(
-          dataNodeConfiguration.xpmCommands,
-          treeItemConfiguration
-        )
-      }
+      this._addXpmCommands(
+        dataNodeConfiguration.xpmCommands,
+        treeItemConfiguration
+      )
     })
   }
 
@@ -955,17 +930,6 @@ export class XpackTreeDataProvider
       return element.children
     } else {
       return []
-    }
-  }
-
-  getParent(element: TreeItem): TreeItem | null {
-    // const log = this.log
-    // log.trace('getParent', element)
-
-    if (element instanceof TreeItem) {
-      return element.parent
-    } else {
-      return null
     }
   }
 

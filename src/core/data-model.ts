@@ -76,11 +76,6 @@ export class DataModel {
   packages: DataNodePackage[] = []
   xpmConfigurations: DataNodeConfiguration[] = []
 
-  npmScripts: DataNodeNpmScript[] = [] // npm scripts
-  npmCommands: DataNodeNpmCommand[] = [] // npm scripts like install
-  xpmActions: DataNodeXpmAction[] = [] // xpm actions
-  xpmCommands: DataNodeNpmCommand[] = [] // xpm actions like install
-
   tasks: vscode.Task[] = []
 
   /** The problems found in the `package.json` files. */
@@ -493,11 +488,10 @@ export class DataModel {
     })
     this.tasks.push(task)
 
-    const dataNodeNpmCommand = parent.addNpmCommand({
+    parent.addNpmCommand({
       command: 'install',
       task,
     })
-    this.npmCommands.push(dataNodeNpmCommand)
   }
 
   addNpmScripts({
@@ -520,14 +514,11 @@ export class DataModel {
           return
         }
 
-        const dataNodeAction = parent.addNpmScript({
+        parent.addNpmScript({
           name: scriptName,
           value: fromJson[scriptName],
           task,
         })
-
-        // Also collect an array of scripts
-        this.npmScripts.push(dataNodeAction)
 
         this.tasks.push(task)
       }
@@ -587,11 +578,10 @@ export class DataModel {
     })
     this.tasks.push(task)
 
-    const dataNodeXpmCommand = parent.addXpmCommand({
+    parent.addXpmCommand({
       command: 'install',
       task,
     })
-    this.xpmCommands.push(dataNodeXpmCommand)
   }
 
   async addXpmTopActions({
@@ -618,14 +608,11 @@ export class DataModel {
       const action = liquidDataModel.actions.get(actionName)
       await action.initialise()
 
-      const dataNodeAction = parent.addXpmAction({
+      parent.addXpmAction({
         name: actionName,
         value: action.commands,
         task,
       })
-
-      // Also collect an array of actions
-      this.xpmActions.push(dataNodeAction)
 
       this.tasks.push(task)
 
@@ -666,14 +653,11 @@ export class DataModel {
       const action = buildConfiguration.actions.get(actionName)
       await action.initialise()
 
-      const dataNodeAction = parent.addXpmAction({
+      parent.addXpmAction({
         name: actionName,
         value: action.commands,
         task,
       })
-
-      // Collect an array of actions.
-      this.xpmActions.push(dataNodeAction)
 
       this.tasks.push(task)
     }
@@ -713,7 +697,6 @@ export class DataModel {
 
         dataNodeConfiguration = parent.addConfiguration({
           name: buildConfigurationName,
-          hidden,
           buildFolderRelativePath: buildConfiguration.buildFolderRelativePath,
         })
 
@@ -1011,10 +994,6 @@ export class DataNodePackage extends DataNode {
    */
   jsonPackage: xpmLib.JsonNpmPackage
 
-  isPackageJsonDirty = false
-
-  isXpack = false
-
   npmScripts: DataNodeNpmScript[] = []
 
   /**
@@ -1162,16 +1141,13 @@ export class DataNodePackage extends DataNode {
 
   addConfiguration({
     name,
-    hidden,
     buildFolderRelativePath,
   }: {
     name: string
-    hidden: boolean
     buildFolderRelativePath: string
   }): DataNodeConfiguration {
     const dataNodeConfiguration = new DataNodeConfiguration({
       name,
-      hidden,
       parent: this,
       buildFolderRelativePath,
       log: this.log,
@@ -1189,8 +1165,6 @@ export class DataNodePackage extends DataNode {
 export class DataNodeConfiguration extends DataNode {
   // --------------------------------------------------------------------------
   // Members.
-
-  hidden: boolean
 
   /** The reason why some of the actions could not be evaluated. */
   errorMessage: string | undefined
@@ -1214,19 +1188,16 @@ export class DataNodeConfiguration extends DataNode {
 
   constructor({
     name,
-    hidden,
     parent,
     buildFolderRelativePath,
     log,
   }: {
     name: string
-    hidden: boolean
     parent: DataNodePackage
     buildFolderRelativePath: string
     log: Logger
   }) {
     super({ name, log })
-    this.hidden = hidden
     this.parent = parent
 
     this.buildFolderRelativePath = buildFolderRelativePath

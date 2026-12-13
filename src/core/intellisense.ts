@@ -311,13 +311,6 @@ export class IntelliSense implements vscode.Disposable {
               childDataNodePackage.name + '/' + dataNodeConfiguration.name
             : dataNodeConfiguration.name
 
-        if (dataNodeConfiguration.hidden) {
-          log.trace(
-            `c/c++ configuration name: ${globalConfigurationName} hidden`
-          )
-          continue
-        }
-
         log.trace(`c/c++ configuration name: ${globalConfigurationName}`)
 
         // First try to identify an existing configuration;

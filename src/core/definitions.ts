@@ -43,6 +43,5 @@ export interface XpackTaskDefinition extends vscode.TaskDefinition {
 // Constants.
 
 export const packageJsonFileName = 'package.json'
-export const buildFolderRelativePathPropertyName = 'buildFolderRelativePath'
 
 // ----------------------------------------------------------------------------
