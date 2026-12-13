@@ -118,6 +118,7 @@ export class Explorer implements vscode.Disposable {
     log.trace('Explorer.dispose()')
 
     this._treeView.dispose()
+    this._treeDataProvider.dispose()
   }
 
   // --------------------------------------------------------------------------
@@ -585,8 +586,9 @@ class TreeItemEmpty extends TreeItem {
 /**
  * The data provider for the xpm Actions & npm Scripts tree view.
  */
-// eslint-disable-next-line max-len
-export class XpackTreeDataProvider implements vscode.TreeDataProvider<TreeItem> {
+export class XpackTreeDataProvider
+  implements vscode.TreeDataProvider<TreeItem>, vscode.Disposable
+{
   // --------------------------------------------------------------------------
   // Members.
 
@@ -613,6 +615,10 @@ export class XpackTreeDataProvider implements vscode.TreeDataProvider<TreeItem> 
 
   // --------------------------------------------------------------------------
   // Methods.
+
+  dispose(): void {
+    this._onDidChangeTreeDataEmitter.dispose()
+  }
 
   /**
    * Create the view tree, based on the data tree.

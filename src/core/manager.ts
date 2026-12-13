@@ -144,6 +144,7 @@ export class ExtensionManager implements vscode.Disposable {
     } catch (err) {
       // Keep the current data.
       this.dataCandidates.delete(data)
+      data.cancellation.dispose()
       log.error(`Refresh failed, ${(err as Error).message}`)
       return
     }
@@ -176,6 +177,10 @@ export class ExtensionManager implements vscode.Disposable {
 
     // Until now, a newer refresh could still cancel this candidate.
     this.dataCandidates.delete(data)
+
+    // No longer a candidate, so it cannot be cancelled any more; the
+    // token remains readable.
+    data.cancellation.dispose()
 
     if (data.cancellation.token.isCancellationRequested) {
       log.debug('ExtensionManager.refresh() cancelled')
@@ -312,6 +317,11 @@ export class ExtensionManager implements vscode.Disposable {
   // --------------------------------------------------------------------------
 
   async dispose(): Promise<void> {
+    // Abandon the refreshes still in progress.
+    this.dataCandidates.forEach((data) => {
+      data.cancellation.cancel()
+    })
+
     for (const element of this.subscriptions) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const object = element.dispose()
@@ -319,6 +329,8 @@ export class ExtensionManager implements vscode.Disposable {
         await object
       }
     }
+
+    this.onSelectBuildConfiguration.dispose()
   }
 
   // --------------------------------------------------------------------------

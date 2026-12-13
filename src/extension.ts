@@ -34,7 +34,7 @@ import { LogLevelKey } from './core/definitions.js'
 
 // The extension manager is the glue that keeps things together
 // and refreshes everything when needed.
-let _manager: ExtensionManager
+let _manager: ExtensionManager | undefined
 
 /**
  * Activate the extension.
@@ -68,36 +68,37 @@ export async function activate(
 
   log.debug('"ilg-vscode.xpack" activated')
 
-  _manager = new ExtensionManager(context, log)
+  const manager = new ExtensionManager(context, log)
+  _manager = manager
 
-  if (_manager.hasLocalWorkspace()) {
-    await _manager.updateConfigurationNpmExclude()
+  if (manager.hasLocalWorkspace()) {
+    await manager.updateConfigurationNpmExclude()
   } else {
     log.info('"ilg-vscode.xpack" requires local workspaces')
   }
 
   // Register listeners to refresh the explorer when packages change.
-  _manager.registerPackageJsonWatchers()
+  manager.registerPackageJsonWatchers()
 
-  _manager.registerWorkspaceFoldersWatcher()
+  manager.registerWorkspaceFoldersWatcher()
 
   // await _extensionManager.findXpackFolderPaths()
 
-  TaskProvider.register(_manager)
-  Explorer.register(_manager)
-  Commands.register(_manager)
+  TaskProvider.register(manager)
+  Explorer.register(manager)
+  Commands.register(manager)
 
   // Not yet implemented.
-  // await Hover.register(_manager)
+  // await Hover.register(manager)
 
   // For now use the C/C++ status bar to select the configuration.
   // await StatusBar.register(_extensionManager)
-  const intelliSense = IntelliSense.register(_manager)
+  const intelliSense = IntelliSense.register(manager)
 
   intelliSense.registerCompileCommandsJsonWatchers()
 
   // Refresh everything again, when all objects are created.
-  await _manager.refresh({ isActivation: true })
+  await manager.refresh({ isActivation: true })
 
   log.debug('"ilg-vscode.xpack" activation completed')
 }
@@ -110,6 +111,11 @@ export async function activate(
  * when the extension in disabled or uninstalled.
  */
 export async function deactivate(): Promise<void> {
+  // Undefined if the activation failed before creating it.
+  if (_manager === undefined) {
+    return
+  }
+
   await _manager.dispose()
 
   const log = _manager.log
