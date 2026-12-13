@@ -305,11 +305,19 @@ export class DataModel implements vscode.Disposable {
       log,
       packageFolderPath: folderPath,
     })
-    const jsonPackage = await xpmPackage.readPackageDotJson()
-    if (jsonPackage === undefined) {
+    const originalJsonPackage = await xpmPackage.readPackageDotJson()
+    if (originalJsonPackage === undefined) {
       await this.#checkPackageJson(folderPath)
       return
     }
+
+    // Evaluate a copy without the sections of the wrong type.
+    const { jsonPackage, removedNames } =
+      utils.removeInvalidSections(originalJsonPackage)
+    xpmPackage.jsonPackage = jsonPackage
+    removedNames.forEach((name) => {
+      log.warn(`${folderPath}: "${name}" ignored, not a JSON object`)
+    })
 
     if (xpmPackage.isNpmPackage()) {
       if (
@@ -318,7 +326,7 @@ export class DataModel implements vscode.Disposable {
       ) {
         const dataNodePackage = parentWorkspaceFolder.addPackage({
           folderPath,
-          jsonPackage,
+          jsonPackage: originalJsonPackage,
         })
 
         this.packages.push(dataNodePackage)
@@ -344,6 +352,7 @@ export class DataModel implements vscode.Disposable {
           if (!utils.isJsonObject(jsonPackage.xpack)) {
             // If not an object, enforce it, to avoid exceptions.
             jsonPackage.xpack = {}
+            originalJsonPackage.xpack = {}
             dataNodePackage.package.isPackageJsonDirty = true
           }
 

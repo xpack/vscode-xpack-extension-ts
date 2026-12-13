@@ -156,6 +156,62 @@ export function isJsonObject(value: unknown): boolean {
   return value !== undefined && !isPrimitive(value) && !Array.isArray(value)
 }
 
+/**
+ * Copy a `package.json` object without the `scripts`, `actions`, and
+ * `buildConfigurations` sections that are not JSON objects.
+ *
+ * @remarks
+ * Without this check, a string or an array is enumerated as an object,
+ * creating entries named `0`, `1`, and so on. The original object is not
+ * changed, because the commands write it back to `package.json`.
+ *
+ * @param jsonPackage - The parsed content of `package.json`.
+ * @returns The copy, and the names of the sections that were removed.
+ */
+export function removeInvalidSections<T extends xpmLib.JsonNpmPackage>(
+  jsonPackage: T
+): {
+  jsonPackage: T
+  removedNames: string[]
+} {
+  const copy = structuredClone(jsonPackage)
+  const removedNames: string[] = []
+
+  const check = (parent: unknown, key: string, prefix: string): void => {
+    if (!isJsonObject(parent)) {
+      return
+    }
+    const object = parent as Record<string, unknown>
+    if (object[key] !== undefined && !isJsonObject(object[key])) {
+      removedNames.push(prefix + key)
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      delete object[key]
+    }
+  }
+
+  check(copy, 'scripts', '')
+
+  const xpack = (copy as { xpack?: unknown }).xpack
+  check(xpack, 'actions', 'xpack.')
+  check(xpack, 'buildConfigurations', 'xpack.')
+
+  if (isJsonObject(xpack)) {
+    const { buildConfigurations } = xpack as { buildConfigurations?: object }
+    Object.entries(buildConfigurations ?? {}).forEach(([name, value]) => {
+      const prefix = `xpack.buildConfigurations.${name}.`
+      check(value, 'actions', prefix)
+      // Templates keep the actions one level below.
+      check(
+        (value as { template?: unknown } | null)?.template,
+        'actions',
+        `${prefix}template.`
+      )
+    })
+  }
+
+  return { jsonPackage: copy, removedNames }
+}
+
 export function isNonEmptyJsonObject(value: unknown): boolean {
   return isJsonObject(value) && Object.keys(value as object).length > 0
 }
