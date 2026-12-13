@@ -105,6 +105,48 @@ export function escapeStringForRegex(str: string): string {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * Tell whether a value can be used unquoted in a command line.
+ *
+ * @param value - An argument of a command.
+ * @param platform - The platform of the shell; on Windows, backslashes
+ * are part of ordinary paths.
+ * @returns `true` if the value has no character that a shell may treat
+ * specially.
+ */
+export function isShellSafe(
+  value: string,
+  platform: NodeJS.Platform = process.platform
+): boolean {
+  return platform === 'win32'
+    ? /^[A-Za-z0-9._:+\\/-]+$/.test(value)
+    : /^[A-Za-z0-9._:+/-]+$/.test(value)
+}
+
+/**
+ * Quote a value, if needed, for a command line copied to the clipboard.
+ *
+ * @remarks
+ * The quoting follows the platform, not the shell of the terminal:
+ * double quotes, as understood by `cmd.exe`, on Windows, and POSIX
+ * single quotes elsewhere.
+ *
+ * @param value - An argument of a command.
+ * @param platform - The platform of the shell.
+ * @returns The value, quoted if it is not safe as it is.
+ */
+export function quoteForShell(
+  value: string,
+  platform: NodeJS.Platform = process.platform
+): string {
+  if (isShellSafe(value, platform)) {
+    return value
+  }
+  return platform === 'win32'
+    ? `"${value.replaceAll('"', '""')}"`
+    : `'${value.replaceAll("'", "'\\''")}'`
+}
+
 export function createTask(
   programName: string,
   commandArguments: string[],
@@ -117,9 +159,14 @@ export function createTask(
   taskDefinition: XpackTaskDefinition,
   log: Logger
 ): vscode.Task {
+  // VS Code would quote only the arguments with spaces; let it quote,
+  // as suitable for the shell, all those with special characters.
+  const quotedArguments = commandArguments.map((value) =>
+    isShellSafe(value) ? value : { value, quoting: vscode.ShellQuoting.Strong }
+  )
   const execution: vscode.ShellExecution = new vscode.ShellExecution(
     programName,
-    commandArguments,
+    quotedArguments,
     { cwd: folderPath }
   )
 

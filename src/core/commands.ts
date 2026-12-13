@@ -173,7 +173,9 @@ export class Commands implements vscode.Disposable {
 
       const projectFolderPath = node.dataNode.folderPath
 
-      const command = `npm --prefix '${projectFolderPath}' run ${treeItem.name}`
+      const command =
+        `npm --prefix ${utils.quoteForShell(projectFolderPath)} ` +
+        `run ${utils.quoteForShell(treeItem.name)}`
       log.trace(command)
       await vscode.env.clipboard.writeText(command)
     } else {
@@ -222,7 +224,9 @@ export class Commands implements vscode.Disposable {
       const projectFolderPath = node.dataNode.folderPath
 
       // The command name is like `npm install` or `xpm install`.
-      const command = `npm --prefix '${projectFolderPath}' ${treeItem.name}`
+      const command =
+        `npm --prefix ${utils.quoteForShell(projectFolderPath)} ` +
+        treeItem.name
       log.trace(command)
       await vscode.env.clipboard.writeText(command)
     } else {
@@ -265,9 +269,9 @@ export class Commands implements vscode.Disposable {
       //   return
       // }
       log.trace(treeItem.task.execution)
-      let command = `xpm run ${treeItem.name}`
+      let command = `xpm run ${utils.quoteForShell(treeItem.name)}`
       if (treeItem.parent instanceof TreeItemConfiguration) {
-        command += ` --config ${treeItem.parent.name}`
+        command += ` --config ${utils.quoteForShell(treeItem.parent.name)}`
       }
 
       let node = treeItem.parent
@@ -277,7 +281,7 @@ export class Commands implements vscode.Disposable {
 
       const projectFolderPath = node.dataNode.folderPath
 
-      command += ` -C '${projectFolderPath}'`
+      command += ` -C ${utils.quoteForShell(projectFolderPath)}`
       log.trace(command)
       await vscode.env.clipboard.writeText(command)
     } else {
@@ -326,7 +330,8 @@ export class Commands implements vscode.Disposable {
       const projectFolderPath = node.dataNode.folderPath
 
       // The command name is like `npm install` or `xpm install`.
-      const command = `xpm ${treeItem.name} -C '${projectFolderPath}'`
+      const command =
+        `xpm ${treeItem.name} ` + `-C ${utils.quoteForShell(projectFolderPath)}`
       log.trace(command)
       await vscode.env.clipboard.writeText(command)
     } else {
