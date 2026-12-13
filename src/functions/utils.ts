@@ -57,6 +57,33 @@ export function normalizePath(p: string): string {
 }
 
 /**
+ * Compare two relative paths, one segment at a time.
+ *
+ * @remarks
+ * A comparison of the whole strings may place `a-b` between `a` and
+ * `a/c`; comparing the segments keeps each folder together with its
+ * subfolders.
+ *
+ * @param a - The first path, with the separators of the platform.
+ * @param b - The second path, with the separators of the platform.
+ * @returns A negative number if `a` sorts before `b`, a positive number
+ * if it sorts after `b`, or zero if they are equivalent.
+ */
+export function comparePaths(a: string, b: string): number {
+  const aSegments = a.split(path.sep)
+  const bSegments = b.split(path.sep)
+
+  const length = Math.min(aSegments.length, bSegments.length)
+  for (let i = 0; i < length; ++i) {
+    const result = aSegments[i].localeCompare(bSegments[i])
+    if (result !== 0) {
+      return result
+    }
+  }
+  return aSegments.length - bSegments.length
+}
+
+/**
  * Replace all occurrences of `needle` in `str` with `what`
  * @param str - The input string
  * @param needle - The search string

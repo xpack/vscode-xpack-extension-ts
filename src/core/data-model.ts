@@ -170,6 +170,16 @@ export class DataModel implements vscode.Disposable {
       if (!this.cancellation.token.isCancellationRequested) {
         await Promise.all(promises)
       }
+
+      // The folders are scanned in parallel, so the packages are added
+      // in the order of completion; sort them to keep the tree stable.
+      const comparePackages = (a: DataNodePackage, b: DataNodePackage) =>
+        utils.comparePaths(a.folderRelativePath, b.folderRelativePath)
+
+      this.packages.sort(comparePackages)
+      this.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
+        dataNodeWorkspaceFolder.packages.sort(comparePackages)
+      })
     }
   }
 
