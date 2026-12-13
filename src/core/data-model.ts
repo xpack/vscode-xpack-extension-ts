@@ -31,6 +31,19 @@ import * as utils from '../functions/utils.js'
 
 // ----------------------------------------------------------------------------
 
+/**
+ * A build configuration that could not be evaluated.
+ */
+export interface InvalidConfiguration {
+  /** The name of the build configuration. */
+  name: string
+
+  /** The reason why it could not be evaluated. */
+  errorMessage: string
+}
+
+// ----------------------------------------------------------------------------
+
 export class DataModel implements vscode.Disposable {
   // --------------------------------------------------------------------------
   // Members.
@@ -340,15 +353,15 @@ export class DataModel implements vscode.Disposable {
           })
 
           const startTime = performance.now()
-          try {
-            // A malformed `xpack` section (for example an action or
-            // build configuration referring to an undefined property)
-            // must not abort the scan of the entire workspace.
-            const liquidDataModel = new xpmLib.DataModel({
-              log: log,
-              jsonPackage,
-            })
+          // A malformed `xpack` section (for example an action or
+          // build configuration referring to an undefined property)
+          // must not abort the scan of the entire workspace.
+          const liquidDataModel = new xpmLib.DataModel({
+            log: log,
+            jsonPackage,
+          })
 
+          try {
             await liquidDataModel.actions.initialise()
             if (!liquidDataModel.actions.isEmpty) {
               await this.addXpmTopActions({
@@ -356,7 +369,13 @@ export class DataModel implements vscode.Disposable {
                 parent: dataNodePackage,
               })
             }
+          } catch (err) {
+            log.error(
+              `${folderPath}: xpm actions ignored, ${(err as Error).message}`
+            )
+          }
 
+          try {
             await liquidDataModel.buildConfigurations.initialise()
             if (!liquidDataModel.buildConfigurations.isEmpty) {
               await this.addXpmBuildConfigurations({
@@ -366,8 +385,8 @@ export class DataModel implements vscode.Disposable {
             }
           } catch (err) {
             log.error(
-              `${folderPath}: xpm actions/buildConfigurations ` +
-                `ignored, ${(err as Error).message}`
+              `${folderPath}: xpm buildConfigurations ignored, ` +
+                (err as Error).message
             )
           }
           log.debug(
@@ -627,41 +646,60 @@ export class DataModel implements vscode.Disposable {
     const buildConfigurationNames = liquidDataModel.buildConfigurations.names
     for (const buildConfigurationName of buildConfigurationNames) {
       log.trace(buildConfigurationName)
-      const hidden = liquidDataModel.buildConfigurations.isHidden(
-        buildConfigurationName
-      )
-      if (hidden) {
-        continue
+
+      let dataNodeConfiguration: DataNodeConfiguration | undefined
+      try {
+        const hidden = liquidDataModel.buildConfigurations.isHidden(
+          buildConfigurationName
+        )
+        if (hidden) {
+          continue
+        }
+        if (
+          !liquidDataModel.buildConfigurations.hasJson(buildConfigurationName)
+        ) {
+          continue
+        }
+
+        const buildConfiguration = liquidDataModel.buildConfigurations.get(
+          buildConfigurationName
+        )
+        await buildConfiguration.initialise()
+
+        dataNodeConfiguration = parent.addConfiguration({
+          name: buildConfigurationName,
+          hidden,
+          buildFolderRelativePath: buildConfiguration.buildFolderRelativePath,
+        })
+
+        const jsonBuildConfiguration =
+          liquidDataModel.buildConfigurations.getJson(buildConfigurationName)
+
+        this.addXpmCommands({
+          fromJson: jsonBuildConfiguration,
+          parent: dataNodeConfiguration,
+        })
+
+        await this.addXpmBuildConfigurationActions({
+          liquidDataModel,
+          parent: dataNodeConfiguration,
+        })
+      } catch (err) {
+        const errorMessage = (err as Error).message
+        log.error(
+          `${parent.folderPath}: build configuration ` +
+            `"${buildConfigurationName}": ${errorMessage}`
+        )
+        if (dataNodeConfiguration === undefined) {
+          parent.invalidConfigurations.push({
+            name: buildConfigurationName,
+            errorMessage,
+          })
+          continue
+        }
+        // The configuration is usable, only some of its actions are not.
+        dataNodeConfiguration.errorMessage = errorMessage
       }
-      if (
-        !liquidDataModel.buildConfigurations.hasJson(buildConfigurationName)
-      ) {
-        continue
-      }
-
-      const buildConfiguration = liquidDataModel.buildConfigurations.get(
-        buildConfigurationName
-      )
-      await buildConfiguration.initialise()
-
-      const dataNodeConfiguration = parent.addConfiguration({
-        name: buildConfigurationName,
-        hidden,
-        buildFolderRelativePath: buildConfiguration.buildFolderRelativePath,
-      })
-
-      const jsonBuildConfiguration =
-        liquidDataModel.buildConfigurations.getJson(buildConfigurationName)
-
-      this.addXpmCommands({
-        fromJson: jsonBuildConfiguration,
-        parent: dataNodeConfiguration,
-      })
-
-      await this.addXpmBuildConfigurationActions({
-        liquidDataModel,
-        parent: dataNodeConfiguration,
-      })
 
       await this.#yieldIfBusy()
 
@@ -967,6 +1005,9 @@ export class DataNodePackage extends DataNode {
    */
   xpmConfigurations: DataNodeConfiguration[] = []
 
+  /** The build configurations that could not be evaluated. */
+  invalidConfigurations: InvalidConfiguration[] = []
+
   // --------------------------------------------------------------------------
   // Constructor.
 
@@ -1151,6 +1192,9 @@ export class DataNodeConfiguration extends DataNode {
   // Members.
 
   hidden: boolean
+
+  /** The reason why some of the actions could not be evaluated. */
+  errorMessage: string | undefined
 
   parent: DataNodePackage
 

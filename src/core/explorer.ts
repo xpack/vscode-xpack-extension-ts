@@ -39,6 +39,7 @@ import {
   DataNodeNpmScript,
   DataNodeWorkspaceFolder,
   DataNodeXpmCommand,
+  InvalidConfiguration,
 } from './data-model.js'
 
 import { packageJsonFileName } from './definitions.js'
@@ -54,6 +55,7 @@ type TreeItemPackageChild =
   | TreeItemXpmAction
   | TreeItemXpmCommand
   | TreeItemConfiguration
+  | TreeItemInvalidConfiguration
 type TreeItemConfigurationChild = TreeItemXpmCommand | TreeItemXpmAction
 
 // ----------------------------------------------------------------------------
@@ -206,6 +208,7 @@ export class TreeItemPackage extends TreeItem {
   xpmCommands: TreeItemXpmCommand[] = []
 
   xpmConfigurations: TreeItemConfiguration[] = []
+  invalidConfigurations: TreeItemInvalidConfiguration[] = []
 
   dataNode: DataNodePackage
 
@@ -247,6 +250,7 @@ export class TreeItemPackage extends TreeItem {
       ...this.xpmActions,
       ...this.xpmCommands,
       ...this.xpmConfigurations,
+      ...this.invalidConfigurations,
     ]
   }
 
@@ -533,6 +537,36 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * A build configuration that could not be evaluated; it has no actions.
+ */
+export class TreeItemInvalidConfiguration extends TreeItem {
+  /**
+   * Create the item.
+   *
+   * @param invalidConfiguration - The name and the error message.
+   * @param parent - The item of the package that defines it.
+   */
+  constructor(
+    invalidConfiguration: InvalidConfiguration,
+    parent: TreeItemPackage
+  ) {
+    super(
+      invalidConfiguration.name,
+      vscode.TreeItemCollapsibleState.None,
+      invalidConfiguration.name
+    )
+
+    this.parent = parent
+    this.iconPath = new vscode.ThemeIcon('error')
+    this.tooltip = invalidConfiguration.errorMessage
+    this.contextValue = 'invalidConfiguration'
+    this.description = 'invalid'
+  }
+}
+
+// ----------------------------------------------------------------------------
+
 export class TreeItemConfiguration extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
@@ -569,6 +603,11 @@ export class TreeItemConfiguration extends TreeItem {
       `of the '${jsonPackageName}@${jsonPackageVersion}' xpm package`
     this.contextValue = 'configuration'
     this.description = `(${jsonPackageName})`
+
+    if (dataNode.errorMessage !== undefined) {
+      this.iconPath = new vscode.ThemeIcon('error')
+      this.tooltip += `\n${dataNode.errorMessage}`
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -723,6 +762,7 @@ export class XpackTreeDataProvider implements vscode.TreeDataProvider<TreeItem> 
           dataNodePackage.xpmConfigurations,
           treeItemPackage
         )
+        this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
       })
 
       log.trace('items tree created with', tree.length, 'packages')
@@ -747,6 +787,25 @@ export class XpackTreeDataProvider implements vscode.TreeDataProvider<TreeItem> 
       this._addConfigurations(
         dataNodePackage.xpmConfigurations,
         treeItemPackage
+      )
+      this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
+    })
+  }
+
+  /**
+   * Add the items of the build configurations that could not be
+   * evaluated.
+   *
+   * @param dataNodePackage - The package.
+   * @param parentTreeItem - The item of the package.
+   */
+  private _addInvalidConfigurations(
+    dataNodePackage: DataNodePackage,
+    parentTreeItem: TreeItemPackage
+  ): void {
+    dataNodePackage.invalidConfigurations.forEach((invalidConfiguration) => {
+      parentTreeItem.invalidConfigurations.push(
+        new TreeItemInvalidConfiguration(invalidConfiguration, parentTreeItem)
       )
     })
   }
