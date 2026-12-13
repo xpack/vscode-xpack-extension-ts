@@ -212,6 +212,39 @@ export function removeInvalidSections<T extends xpmLib.JsonNpmPackage>(
   return { jsonPackage: copy, removedNames }
 }
 
+/**
+ * Check a name typed for a new build configuration or action.
+ *
+ * @remarks
+ * The names are passed on command lines and used to compose folder
+ * names, hence the restricted set of characters.
+ *
+ * @param name - The typed name.
+ * @param existing - The object whose own properties are the names
+ * already in use.
+ * @returns The reason why the name is not acceptable, or `undefined` if
+ * it is.
+ */
+export function validateNewName(
+  name: string,
+  existing: object
+): string | undefined {
+  if (name.trim() === '') {
+    return 'The name must not be empty.'
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
+    return (
+      'Use letters, digits, ".", "_", and "-", ' +
+      'starting with a letter or a digit.'
+    )
+  }
+  // Not `existing[name]`, which would also find inherited properties.
+  if (Object.hasOwn(existing, name)) {
+    return `'${name}' is already present, choose a different name.`
+  }
+  return undefined
+}
+
 export function isNonEmptyJsonObject(value: unknown): boolean {
   return isJsonObject(value) && Object.keys(value as object).length > 0
 }

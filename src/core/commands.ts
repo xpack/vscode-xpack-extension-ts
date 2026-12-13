@@ -356,31 +356,24 @@ export class Commands implements vscode.Disposable {
       return
     }
 
+    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.dataNode
+      .jsonPackage as xpmLib.JsonXpmPackage
+
     const configurationName = await vscode.window.showInputBox({
       prompt: 'New configuration name',
       placeHolder: 'Prefer capitalised words, dash separated',
+      validateInput: (value) =>
+        utils.validateNewName(
+          value,
+          jsonPackage.xpack.buildConfigurations ?? {}
+        ),
     })
     if (configurationName === undefined) {
       return
     }
     log.trace(configurationName)
 
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-    if (jsonPackage.xpack.buildConfigurations === undefined) {
-      jsonPackage.xpack.buildConfigurations = {}
-    } else {
-      if (
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-        jsonPackage.xpack.buildConfigurations[configurationName] !== undefined
-      ) {
-        await vscode.window.showErrorMessage(
-          `Configuration '${configurationName}' ` +
-            'already present, choose a different name.'
-        )
-        return
-      }
-    }
+    jsonPackage.xpack.buildConfigurations ??= {}
     jsonPackage.xpack.buildConfigurations[configurationName] = {
       properties: {},
       actions: {},
@@ -404,15 +397,6 @@ export class Commands implements vscode.Disposable {
       return
     }
 
-    const actionName = await vscode.window.showInputBox({
-      prompt: 'Enter the name of the new action',
-      placeHolder: 'Prefer lowercase words, dash separated',
-    })
-    if (actionName === undefined) {
-      return
-    }
-    log.trace(actionName)
-
     const jsonPackage: xpmLib.JsonXpmPackage = treeItemPackage.dataNode
       .jsonPackage as xpmLib.JsonXpmPackage
 
@@ -425,18 +409,19 @@ export class Commands implements vscode.Disposable {
         fromJson = jsonConfigurations[treeItem.name]
       }
     }
-    if (fromJson.actions === undefined) {
-      fromJson.actions = {}
-    } else {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if (fromJson.actions[actionName] !== undefined) {
-        await vscode.window.showErrorMessage(
-          `Action '${actionName}' ` +
-            'already present, choose a different name.'
-        )
-        return
-      }
+
+    const actionName = await vscode.window.showInputBox({
+      prompt: 'Enter the name of the new action',
+      placeHolder: 'Prefer lowercase words, dash separated',
+      validateInput: (value) =>
+        utils.validateNewName(value, fromJson.actions ?? {}),
+    })
+    if (actionName === undefined) {
+      return
     }
+    log.trace(actionName)
+
+    fromJson.actions ??= {}
     fromJson.actions[actionName] = []
 
     log.trace(jsonPackage)
@@ -505,29 +490,22 @@ export class Commands implements vscode.Disposable {
       return
     }
 
+    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.parent.dataNode
+      .jsonPackage as xpmLib.JsonXpmPackage
+    const buildConfigurations = jsonPackage.xpack.buildConfigurations
+
     const configurationName = await vscode.window.showInputBox({
       prompt: 'Enter the name of the new configuration',
       placeHolder: 'Prefer capitalised words, dash separated',
+      validateInput: (value) =>
+        utils.validateNewName(value, buildConfigurations ?? {}),
     })
     if (configurationName === undefined) {
       return
     }
     log.trace(configurationName)
 
-    const jsonPackage: xpmLib.JsonXpmPackage = treeItem.parent.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
-    const buildConfigurations = jsonPackage.xpack.buildConfigurations
-
     if (buildConfigurations !== undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if (buildConfigurations[configurationName] !== undefined) {
-        await vscode.window.showErrorMessage(
-          `Configuration '${configurationName}' ` +
-            'already present, choose a different name.'
-        )
-        return
-      }
-
       const sourceBuildConfiguration =
         buildConfigurations[treeItem.dataNode.name]
       buildConfigurations[configurationName] = {
