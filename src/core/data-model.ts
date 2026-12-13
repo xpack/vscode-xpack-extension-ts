@@ -59,8 +59,6 @@ export class DataModel {
 
   tasks: vscode.Task[] = []
 
-  #maxSearchDepth: number
-
   /**
    * The longest time, in milliseconds, that the evaluation may run
    * without yielding to the event loop.
@@ -86,23 +84,18 @@ export class DataModel {
    *
    * @param params - The parameters.
    * @param params.log - The logger.
-   * @param params.maxSearchDepth - The maximum depth of the folder
-   * search for `package.json` files.
    * @param params.shouldYield - Whether the evaluation yields to the
    * event loop, so that it does not block the extension host for long;
    * see {@link DataModel.maxBlockMilliseconds}. Defaults to `true`.
    */
   constructor({
     log,
-    maxSearchDepth,
     shouldYield = true,
   }: {
     log: Logger
-    maxSearchDepth: number
     shouldYield?: boolean
   }) {
     this.log = log
-    this.#maxSearchDepth = maxSearchDepth
     this.#shouldYield = shouldYield
 
     log.trace(`${DataModel.name}()`)
@@ -166,7 +159,7 @@ export class DataModel {
         log.trace(`excludeArray [${excludeArray.join(',')}]`)
         const promise = this.#findPackageJsonFilesRecursive({
           folderPath: dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath,
-          depth: this.#maxSearchDepth,
+          depth: folderConfiguration.get<number>('maxSearchDepthLevel', 3),
           parentWorkspaceFolder: dataNodeWorkspaceFolder,
           exclude: excludeArray,
         })

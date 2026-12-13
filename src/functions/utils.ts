@@ -22,7 +22,7 @@ import * as vscode from 'vscode'
 
 import * as xpmLib from '@xpack/xpm-lib'
 
-import { XpackTaskDefinition } from '../core/definitions.js'
+import { LogLevelKey, XpackTaskDefinition } from '../core/definitions.js'
 import { Logger } from '@xpack/logger'
 
 // ----------------------------------------------------------------------------
@@ -275,6 +275,17 @@ export async function pathExists(filePath: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/**
+ * Convert the value of the `xpack.loggingLevel` setting to a level of
+ * the logger.
+ *
+ * @param setting - The value of the setting.
+ * @returns The logger level; the logger uses `warn` for `warning`.
+ */
+export function toLoggerLevel(setting: LogLevelKey): string {
+  return setting === 'warning' ? 'warn' : setting
 }
 
 export function isNonEmptyJsonObject(value: unknown): boolean {

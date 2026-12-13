@@ -20,6 +20,8 @@ declare module '@xpack/logger' {
   export class Logger {
     constructor(params: unknown)
 
+    set level(level: string)
+
     always(...args: unknown[]): void
     error(...args: unknown[]): void
     output(...args: unknown[]): void

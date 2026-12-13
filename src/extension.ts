@@ -29,6 +29,7 @@ import { Explorer } from './core/explorer.js'
 // import { StatusBar } from './lib/status-bar.js'
 import { IntelliSense } from './core/intellisense.js'
 import { LogLevelKey } from './core/definitions.js'
+import { toLoggerLevel } from './functions/utils.js'
 
 // ----------------------------------------------------------------------------
 
@@ -61,8 +62,7 @@ export async function activate(
     context.extensionMode === vscode.ExtensionMode.Development
 
   const log = new Logger({
-    // The setting uses 'warning', but the logger only accepts 'warn'.
-    level: loglevel === 'warning' ? 'warn' : loglevel,
+    level: toLoggerLevel(loglevel),
     console: createOutputChannelConsole(outputChannel, isDevelopment),
   })
 
@@ -83,6 +83,8 @@ export async function activate(
   manager.registerPackageJsonWatchers()
 
   manager.registerWorkspaceFoldersWatcher()
+
+  manager.registerConfigurationWatcher()
 
   // await _extensionManager.findXpackFolderPaths()
 

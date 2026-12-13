@@ -28,7 +28,7 @@ import * as utils from '../functions/utils.js'
 
 import { DataModel, DataNodeConfiguration } from './data-model.js'
 
-import { AsyncVoidFunction } from './definitions.js'
+import { AsyncVoidFunction, LogLevelKey } from './definitions.js'
 
 // ----------------------------------------------------------------------------
 
@@ -62,8 +62,6 @@ export class ExtensionManager implements vscode.Disposable {
   onSelectBuildConfiguration: vscode.EventEmitter<DataNodeConfiguration> =
     new vscode.EventEmitter<DataNodeConfiguration>()
 
-  maxSearchDepthLevel: number
-
   // --------------------------------------------------------------------------
   // Constructor.
 
@@ -88,13 +86,8 @@ export class ExtensionManager implements vscode.Disposable {
       })
     }
 
-    this.maxSearchDepthLevel = vscode.workspace
-      .getConfiguration('xpack')
-      .get<number>('maxSearchDepthLevel', 3)
-    log.trace(`maxSearchDepthLevel = ${this.maxSearchDepthLevel.toString()}`)
     this.data = new DataModel({
       log: this.log,
-      maxSearchDepth: this.maxSearchDepthLevel,
     })
   }
 
@@ -194,7 +187,6 @@ export class ExtensionManager implements vscode.Disposable {
     })
     const data = new DataModel({
       log: this.log,
-      maxSearchDepth: this.maxSearchDepthLevel,
       shouldYield: !isActivation,
     })
     this.dataCandidates.add(data)
@@ -382,6 +374,37 @@ export class ExtensionManager implements vscode.Disposable {
         })
       )
     this.vscodeContext.subscriptions.push(watcherWorkspaceFolders)
+  }
+
+  /**
+   * Register a watcher to apply the changes of the `xpack` settings
+   * without reloading the window.
+   */
+  registerConfigurationWatcher(): void {
+    const watcherConfiguration = vscode.workspace.onDidChangeConfiguration(
+      this.guard(
+        'Applying the settings',
+        async (e: vscode.ConfigurationChangeEvent) => {
+          if (e.affectsConfiguration('xpack.loggingLevel')) {
+            this.log.level = utils.toLoggerLevel(
+              vscode.workspace
+                .getConfiguration('xpack')
+                .get<LogLevelKey>('loggingLevel', 'info')
+            )
+          }
+          if (e.affectsConfiguration('xpack.autoUpdateNpmExclude')) {
+            await this.updateConfigurationNpmExclude()
+          }
+          if (
+            e.affectsConfiguration('xpack.exclude') ||
+            e.affectsConfiguration('xpack.maxSearchDepthLevel')
+          ) {
+            await this.refresh()
+          }
+        }
+      )
+    )
+    this.vscodeContext.subscriptions.push(watcherConfiguration)
   }
 
   // --------------------------------------------------------------------------
