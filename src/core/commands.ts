@@ -94,6 +94,13 @@ export class Commands implements vscode.Disposable {
 
     const commands: [string, (item: TreeItem) => Promise<void>][] = [
       ['xpack.treeViewRefresh', () => this.refreshTreeView()],
+      [
+        'xpack.showLog',
+        // eslint-disable-next-line @typescript-eslint/require-await
+        async () => {
+          manager.showLog()
+        },
+      ],
       ['xpack.runNpmScript', (item) => this.runNpmScript(item)],
       ['xpack.copyNpmScript', (item) => this.copyNpmScript(item)],
       ['xpack.runNpmCommand', (item) => this.runNpmCommand(item)],

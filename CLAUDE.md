@@ -73,6 +73,10 @@ triggers `manager.refresh()`.
   `contextValue` of each item (`package`, `configuration`, `npmScript`,
   `xpmAction`, and so on) drives the `view/item/context` menus in
   `package.json`.
+- [src/core/diagnostics.ts](src/core/diagnostics.ts) — publishes the
+  problems collected in `DataModel.problems` (parse errors, sections of
+  the wrong type, rejected actions and build configurations) as
+  diagnostics on the `package.json` files.
 - [src/core/commands.ts](src/core/commands.ts) — implementation of all
   `xpack.*` commands: running/copying scripts and actions, and the
   project creation commands (which invoke `xpm init` with templates).

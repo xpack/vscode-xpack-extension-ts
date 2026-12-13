@@ -24,6 +24,7 @@ import { Logger } from '@xpack/logger'
 import { ExtensionManager } from './core/manager.js'
 import { Commands } from './core/commands.js'
 import { TaskProvider } from './core/tasks.js'
+import { Diagnostics } from './core/diagnostics.js'
 import { Explorer } from './core/explorer.js'
 // import { Hover } from './lib/hover.js'
 // import { StatusBar } from './lib/status-bar.js'
@@ -88,6 +89,7 @@ export async function activate(
 
   TaskProvider.register(manager)
   Explorer.register(manager)
+  Diagnostics.register(manager)
   Commands.register(manager)
 
   // Not yet implemented.

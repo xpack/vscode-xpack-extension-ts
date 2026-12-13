@@ -44,6 +44,30 @@ export interface InvalidConfiguration {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * A problem found in the `package.json` of a folder.
+ */
+export interface PackageProblem {
+  /** The absolute path of the folder. */
+  folderPath: string
+
+  /** The workspace folder in which the problem was found. */
+  workspaceFolder: DataNodeWorkspaceFolder
+
+  /** An error means that something could not be processed at all. */
+  severity: 'error' | 'warning'
+
+  /** The description of the problem. */
+  message: string
+
+  /**
+   * The affected build configuration, which the tree view already marks.
+   */
+  configurationName?: string
+}
+
+// ----------------------------------------------------------------------------
+
 export class DataModel {
   // --------------------------------------------------------------------------
   // Members.
@@ -58,6 +82,9 @@ export class DataModel {
   xpmCommands: DataNodeNpmCommand[] = [] // xpm actions like install
 
   tasks: vscode.Task[] = []
+
+  /** The problems found in the `package.json` files. */
+  problems: PackageProblem[] = []
 
   /**
    * The longest time, in milliseconds, that the evaluation may run
@@ -173,6 +200,9 @@ export class DataModel {
       const comparePackages = (a: DataNodePackage, b: DataNodePackage) =>
         utils.comparePaths(a.folderRelativePath, b.folderRelativePath)
 
+      this.problems.sort((a, b) =>
+        utils.comparePaths(a.folderPath, b.folderPath)
+      )
       this.packages.sort(comparePackages)
       this.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
         dataNodeWorkspaceFolder.packages.sort(comparePackages)
@@ -215,7 +245,14 @@ export class DataModel {
       } catch (err) {
         // A single bad `package.json` must not abort the search; the
         // subfolders are still searched.
-        log.warn(`${folderPath}: package ignored, ${(err as Error).message}`)
+        const message = `package ignored, ${(err as Error).message}`
+        log.warn(`${folderPath}: ${message}`)
+        this.problems.push({
+          folderPath,
+          workspaceFolder: parentWorkspaceFolder,
+          severity: 'error',
+          message,
+        })
       }
     }
 
@@ -300,7 +337,14 @@ export class DataModel {
       utils.removeInvalidSections(originalJsonPackage)
     xpmPackage.jsonPackage = jsonPackage
     removedNames.forEach((name) => {
-      log.warn(`${folderPath}: "${name}" ignored, not a JSON object`)
+      const message = `"${name}" ignored, not a JSON object`
+      log.warn(`${folderPath}: ${message}`)
+      this.problems.push({
+        folderPath,
+        workspaceFolder: parentWorkspaceFolder,
+        severity: 'warning',
+        message,
+      })
     })
 
     if (xpmPackage.isNpmPackage()) {
@@ -355,9 +399,14 @@ export class DataModel {
               })
             }
           } catch (err) {
-            log.error(
-              `${folderPath}: xpm actions ignored, ${(err as Error).message}`
-            )
+            const message = `xpm actions ignored, ` + (err as Error).message
+            log.error(`${folderPath}: ${message}`)
+            this.problems.push({
+              folderPath,
+              workspaceFolder: parentWorkspaceFolder,
+              severity: 'error',
+              message,
+            })
           }
 
           try {
@@ -369,10 +418,15 @@ export class DataModel {
               })
             }
           } catch (err) {
-            log.error(
-              `${folderPath}: xpm buildConfigurations ignored, ` +
-                (err as Error).message
-            )
+            const message =
+              `xpm buildConfigurations ignored, ` + (err as Error).message
+            log.error(`${folderPath}: ${message}`)
+            this.problems.push({
+              folderPath,
+              workspaceFolder: parentWorkspaceFolder,
+              severity: 'error',
+              message,
+            })
           }
           log.debug(
             `${folderPath}: xpm actions and build configurations ` +
@@ -671,10 +725,16 @@ export class DataModel {
         })
       } catch (err) {
         const errorMessage = (err as Error).message
-        log.error(
-          `${parent.folderPath}: build configuration ` +
-            `"${buildConfigurationName}": ${errorMessage}`
-        )
+        const message =
+          `build configuration "${buildConfigurationName}": ` + errorMessage
+        log.error(`${parent.folderPath}: ${message}`)
+        this.problems.push({
+          folderPath: parent.folderPath,
+          workspaceFolder: parent.parent,
+          severity: 'error',
+          message,
+          configurationName: buildConfigurationName,
+        })
         if (dataNodeConfiguration === undefined) {
           parent.invalidConfigurations.push({
             name: buildConfigurationName,

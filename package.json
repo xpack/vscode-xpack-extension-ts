@@ -147,6 +147,12 @@
         "category": "xPack"
       },
       {
+        "command": "xpack.showLog",
+        "title": "%command.showLog%",
+        "icon": "$(output)",
+        "category": "xPack"
+      },
+      {
         "command": "xpack.runNpmScript",
         "title": "%command.runNpmScript%",
         "icon": "$(run)"
@@ -194,6 +200,10 @@
           "when": "true"
         },
         {
+          "command": "xpack.showLog",
+          "when": "true"
+        },
+        {
           "command": "xpack.createProjectEmpty",
           "when": "true"
         },
@@ -213,6 +223,11 @@
       "view/title": [
         {
           "command": "xpack.treeViewRefresh",
+          "when": "view == xPackActions",
+          "group": "navigation"
+        },
+        {
+          "command": "xpack.showLog",
           "when": "view == xPackActions",
           "group": "navigation"
         }

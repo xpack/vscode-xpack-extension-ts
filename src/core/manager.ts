@@ -118,6 +118,13 @@ export class ExtensionManager implements vscode.Disposable {
   }
 
   /**
+   * Reveal the Output channel of the extension.
+   */
+  showLog(): void {
+    this.#showLog()
+  }
+
+  /**
    * Log an unexpected error and tell the user about it.
    *
    * @remarks
@@ -275,15 +282,15 @@ export class ExtensionManager implements vscode.Disposable {
       }
     }
 
-    // Enable the explorer only if there were xPacks identified.
+    // Enable the explorer only if there is something to show.
+    const isExplorerShown =
+      this.data.packages.length > 0 || this.data.problems.length > 0
     await vscode.commands.executeCommand(
       'setContext',
       'xpack:showScriptExplorer',
-      this.data.packages.length > 0
+      isExplorerShown
     )
-    log.debug(
-      'Explorer ' + (this.data.packages.length > 0 ? 'shown' : 'hidden')
-    )
+    log.debug('Explorer ' + (isExplorerShown ? 'shown' : 'hidden'))
   }
 
   // --------------------------------------------------------------------------

@@ -40,6 +40,7 @@ import {
   DataNodeWorkspaceFolder,
   DataNodeXpmCommand,
   InvalidConfiguration,
+  PackageProblem,
 } from './data-model.js'
 
 import { packageJsonFileName } from './definitions.js'
@@ -47,7 +48,9 @@ import { packageJsonFileName } from './definitions.js'
 // ----------------------------------------------------------------------------
 
 type ActionsTree =
-  TreeItemWorkspaceFolder[] | TreeItemPackage[] | TreeItemEmpty[]
+  | TreeItemWorkspaceFolder[]
+  | (TreeItemPackage | TreeItemProblem)[]
+  | TreeItemEmpty[]
 type TreeItemRunnableParent = TreeItemPackage | TreeItemConfiguration
 type TreeItemPackageChild =
   | TreeItemNpmScript
@@ -56,6 +59,7 @@ type TreeItemPackageChild =
   | TreeItemXpmCommand
   | TreeItemConfiguration
   | TreeItemInvalidConfiguration
+  | TreeItemProblem
 type TreeItemConfigurationChild = TreeItemXpmCommand | TreeItemXpmAction
 
 // ----------------------------------------------------------------------------
@@ -168,6 +172,9 @@ export class TreeItemWorkspaceFolder extends TreeItem {
   // Members.
   packages: TreeItemPackage[] = []
 
+  /** The problems of the folders whose packages are not listed. */
+  problems: TreeItemProblem[] = []
+
   constructor(dataNode: DataNodeWorkspaceFolder) {
     super(
       dataNode.folderName,
@@ -177,7 +184,7 @@ export class TreeItemWorkspaceFolder extends TreeItem {
   }
 
   get children(): TreeItem[] {
-    return this.packages
+    return [...this.packages, ...this.problems]
   }
 
   addPackage(treeItemPackage: TreeItemPackage) {
@@ -202,6 +209,7 @@ export class TreeItemPackage extends TreeItem {
 
   xpmConfigurations: TreeItemConfiguration[] = []
   invalidConfigurations: TreeItemInvalidConfiguration[] = []
+  problems: TreeItemProblem[] = []
 
   dataNode: DataNodePackage
 
@@ -244,6 +252,7 @@ export class TreeItemPackage extends TreeItem {
       ...this.xpmCommands,
       ...this.xpmConfigurations,
       ...this.invalidConfigurations,
+      ...this.problems,
     ]
   }
 
@@ -568,6 +577,37 @@ export class TreeItemConfiguration extends TreeItem {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * A problem of a `package.json`; selecting it opens the file.
+ */
+export class TreeItemProblem extends TreeItem {
+  // --------------------------------------------------------------------------
+  // Constructor.
+
+  /**
+   * @param problem - The problem.
+   * @param label - The text of the item.
+   * @param description - The text shown after the label.
+   */
+  constructor(problem: PackageProblem, label: string, description = '') {
+    super(label, vscode.TreeItemCollapsibleState.None, '')
+
+    const packageJsonPath = path.join(problem.folderPath, packageJsonFileName)
+
+    this.contextValue = 'problem'
+    this.description = description
+    this.iconPath = new vscode.ThemeIcon(problem.severity)
+    this.tooltip = `${packageJsonPath}\n${problem.message}`
+    this.command = {
+      command: 'vscode.open',
+      title: 'Open package.json',
+      arguments: [vscode.Uri.file(packageJsonPath)],
+    }
+  }
+}
+
+// ----------------------------------------------------------------------------
+
 // An empty tree when there are no xPacks.
 class TreeItemEmpty extends TreeItem {
   // --------------------------------------------------------------------------
@@ -632,7 +672,8 @@ export class XpackTreeDataProvider
 
     // Basically replicate the data model tree created by the manager.
 
-    if (this.manager.data.packages.length === 0) {
+    const { packages, problems } = this.manager.data
+    if (packages.length === 0 && problems.length === 0) {
       log.trace('empty tree')
       return [new TreeItemEmpty('No xpm packges identified.')]
     }
@@ -648,6 +689,9 @@ export class XpackTreeDataProvider
         this._addPackages(
           dataNodeWorkspaceFolder.packages,
           treeItemWorkspaceFolder
+        )
+        treeItemWorkspaceFolder.problems = this._createUnlistedProblems(
+          dataNodeWorkspaceFolder
         )
       })
       log.trace('items tree created with', tree.length, 'folders')
@@ -670,10 +714,16 @@ export class XpackTreeDataProvider
           treeItemPackage
         )
         this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
+        this._addProblems(dataNodePackage, treeItemPackage)
       })
 
       log.trace('items tree created with', tree.length, 'packages')
-      return tree
+      return [
+        ...tree,
+        ...this.manager.data.workspaceFolders.flatMap((workspaceFolder) =>
+          this._createUnlistedProblems(workspaceFolder)
+        ),
+      ]
     }
   }
 
@@ -696,7 +746,63 @@ export class XpackTreeDataProvider
         treeItemPackage
       )
       this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
+      this._addProblems(dataNodePackage, treeItemPackage)
     })
+  }
+
+  /**
+   * Add the items of the problems of a listed package.
+   *
+   * @param dataNodePackage - The package.
+   * @param parentTreeItem - The item of the package.
+   */
+  private _addProblems(
+    dataNodePackage: DataNodePackage,
+    parentTreeItem: TreeItemPackage
+  ): void {
+    // The build configurations have their own items.
+    parentTreeItem.problems = this.manager.data.problems
+      .filter(
+        (problem) =>
+          problem.configurationName === undefined &&
+          problem.workspaceFolder === dataNodePackage.parent &&
+          problem.folderPath === dataNodePackage.folderPath
+      )
+      .map((problem) => new TreeItemProblem(problem, problem.message))
+  }
+
+  /**
+   * Create the items of the problems of the packages that are not listed.
+   *
+   * @param workspaceFolder - The workspace folder.
+   * @returns The items, labelled with the relative path of the file.
+   */
+  private _createUnlistedProblems(
+    workspaceFolder: DataNodeWorkspaceFolder
+  ): TreeItemProblem[] {
+    return this.manager.data.problems
+      .filter(
+        (problem) =>
+          problem.workspaceFolder === workspaceFolder &&
+          !workspaceFolder.packages.some(
+            (dataNodePackage) =>
+              dataNodePackage.folderPath === problem.folderPath
+          )
+      )
+      .map(
+        (problem) =>
+          new TreeItemProblem(
+            problem,
+            path.join(
+              path.relative(
+                workspaceFolder.workspaceFolder.uri.fsPath,
+                problem.folderPath
+              ),
+              packageJsonFileName
+            ),
+            problem.message
+          )
+      )
   }
 
   /**
