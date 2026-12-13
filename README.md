@@ -170,9 +170,6 @@ using CMake, may look like:
   "version": "0.1.0",
   "description": "A Hello World project",
   "main": "",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
   "keywords": [
     "xpack"
   ],
