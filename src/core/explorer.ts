@@ -345,7 +345,7 @@ export abstract class TreeItemRunnable extends TreeItem {
 
     // The command to run when clicking the command item in the tree.
     this.command = {
-      title: 'Edit Script',
+      title: 'Open package.json',
       command: 'vscode.open',
       arguments: [vscode.Uri.file(packageJsonPath)],
     }
