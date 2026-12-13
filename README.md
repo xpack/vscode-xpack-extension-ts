@@ -1,6 +1,6 @@
 [![Visual Studio Marketplace Version](https://vsmarketplacebadges.dev/version/ilg-vscode.xpack.svg)](https://marketplace.visualstudio.com/items?itemName=ilg-vscode.xpack)
 [![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/xpack/vscode-xpack-extension-ts)](https://github.com/xpack/vscode-xpack-extension-ts)
-[![license](https://img.shields.io/github/license/xpack/vscode-xpack-extension-ts.svg)](https://github.com/xpack/vscode-xpack-extension-ts/blob/xpack/LICENSE)
+[![license](https://img.shields.io/github/license/xpack/vscode-xpack-extension-ts.svg)](https://github.com/xpack/vscode-xpack-extension-ts/blob/master/LICENSE)
 [![Code Style: typescript-eslint](https://badgen.net/badge/code%20style/typescript-eslint/blue?icon=typescript)](https://typescript-eslint.io)
 
 # xPack C/C++ Managed Build Tools
@@ -29,7 +29,8 @@ forms part of the [xPack Reproducible Build Framework](https://xpack.github.io/)
 
 It can be installed from the Visual Studio Marketplace as
 [ilg-vscode.xpack](https://marketplace.visualstudio.com/items?itemName=ilg-vscode.xpack).
-All required dependencies (such as the C/C++ extension) are handled automatically.
+The C/C++ extension, on which it depends, is installed automatically;
+`xpm` must be installed separately, as described below.
 
 ## Prerequisites (Node.js/npm)
 
@@ -267,6 +268,20 @@ on the system, as it includes a dependency on xPack GCC and a CMake
 toolchain description file using it, to prevent CMake from selecting
 any other unwanted compiler that may be present.
 
+That file, `toolchain-gcc.cmake`, is located next to `package.json`; a
+minimal version is:
+
+```cmake
+set(CMAKE_C_COMPILER "gcc")
+set(CMAKE_CXX_COMPILER "g++")
+
+# On Windows, the xpm shims of the compilers are .cmd files.
+if("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Windows")
+  set(CMAKE_C_COMPILER "${CMAKE_C_COMPILER}.cmd")
+  set(CMAKE_CXX_COMPILER "${CMAKE_CXX_COMPILER}.cmd")
+endif()
+```
+
 ## VS Code Configurations
 
 The VS Code C/C++ extension manages multiple configurations
@@ -298,9 +313,13 @@ Select the configuration to be used by IntelliSense in the status bar.
 In order to correctly parse the project, for managed projects,
 IntelliSense requires a file called `compile_commands.json`.
 One such file is expected in each build
-folder, and the system build generator
-(CMake/Meson/etc.) automatically creates these files when the
-project is prepared, such as during the first build.
+folder; it is created by the build system generator when the project is
+prepared, such as during the first build.
+
+Meson creates it by default. CMake creates it only with the Ninja and
+Makefile generators, and only when asked, with
+`-D CMAKE_EXPORT_COMPILE_COMMANDS=ON` on the command line, or
+`set(CMAKE_EXPORT_COMPILE_COMMANDS ON)` in `CMakeLists.txt`.
 
 ## Ignore the Kits Selection Prompt
 
@@ -316,7 +335,8 @@ and is expected to be resolved in a future release.
 
 ## Known Issues
 
-- None at present.
+- Workspaces in Restricted Mode and virtual workspaces are not
+  supported.
 
 ## Project Templates
 
