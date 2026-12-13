@@ -267,6 +267,18 @@ export class ExtensionManager implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
+  /**
+   * Add the xpacks folders to `npm.exclude`, if the automatic update is
+   * enabled.
+   *
+   * @remarks
+   * The setting belongs to the built-in npm extension; if that is
+   * disabled, it cannot be written. Failures are only logged, since
+   * they must not stop the activation.
+   *
+   * @returns A promise that resolves when the setting is updated, or
+   * cannot be.
+   */
   async updateConfigurationNpmExclude(): Promise<void> {
     const log = this.log
 
@@ -283,9 +295,11 @@ export class ExtensionManager implements vscode.Disposable {
 
     const inspectedValue = npm.inspect('exclude')
     log.trace(inspectedValue)
-    const isGlobal =
-      inspectedValue !== undefined &&
-      inspectedValue.workspaceValue === undefined
+    if (inspectedValue === undefined) {
+      log.debug('npm.exclude not available, not updated')
+      return
+    }
+    const isGlobal = inspectedValue.workspaceValue === undefined
 
     const oldValue: string | string[] | undefined = npm.get('exclude')
     log.trace(oldValue)
@@ -302,8 +316,12 @@ export class ExtensionManager implements vscode.Disposable {
 
     const newArray = [...oldArray, newValue]
     if (!alreadyIn) {
-      await npm.update('exclude', newArray, isGlobal)
-      log.info(`npm.exclude=${newArray.join()}`)
+      try {
+        await npm.update('exclude', newArray, isGlobal)
+        log.info(`npm.exclude=${newArray.join()}`)
+      } catch (err) {
+        log.warn(`npm.exclude not updated, ${(err as Error).message}`)
+      }
     }
   }
 
