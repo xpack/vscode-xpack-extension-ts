@@ -151,11 +151,7 @@ export class DataModel {
           'xpack',
           dataNodeWorkspaceFolder.workspaceFolder.uri
         )
-        const exclude = folderConfiguration.get<string | string[]>(
-          'exclude',
-          []
-        )
-        const excludeArray = Array.isArray(exclude) ? exclude : [exclude]
+        const excludeArray = utils.getExcludePatterns(folderConfiguration)
         log.trace(`excludeArray [${excludeArray.join(',')}]`)
         const promise = this.#findPackageJsonFilesRecursive({
           folderPath: dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath,
@@ -239,11 +235,7 @@ export class DataModel {
     }
 
     const filteredFolders: Dirent[] = entries.filter(
-      (entry) =>
-        entry.isDirectory() &&
-        !entry.name.startsWith('.') &&
-        entry.name !== 'node_modules' &&
-        entry.name !== 'xpacks'
+      (entry) => entry.isDirectory() && utils.isSearchedFolderName(entry.name)
     )
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

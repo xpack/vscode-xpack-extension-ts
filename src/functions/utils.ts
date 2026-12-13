@@ -364,6 +364,33 @@ export function detectLineEnding(content: string | undefined): string {
   return content?.includes('\r\n') === true ? '\r\n' : '\n'
 }
 
+/**
+ * Check whether the search for packages enters a folder.
+ *
+ * @remarks
+ * Folders with names that start with a dot, and the folders that hold
+ * dependencies (`node_modules` and `xpacks`), are not searched.
+ *
+ * @param name - The name of the folder, without the path.
+ * @returns `true` if the folder is searched.
+ */
+export function isSearchedFolderName(name: string): boolean {
+  return !name.startsWith('.') && name !== 'node_modules' && name !== 'xpacks'
+}
+
+/**
+ * Get the patterns of the `xpack.exclude` setting.
+ *
+ * @param configuration - The `xpack` configuration of a workspace folder.
+ * @returns The patterns, as an array, even if the setting is a string.
+ */
+export function getExcludePatterns(
+  configuration: vscode.WorkspaceConfiguration
+): string[] {
+  const exclude = configuration.get<string | string[]>('exclude', [])
+  return Array.isArray(exclude) ? exclude : [exclude]
+}
+
 export function testForExclusionPattern(
   path: string,
   pattern: string

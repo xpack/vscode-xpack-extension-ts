@@ -19,6 +19,7 @@
 // ----------------------------------------------------------------------------
 
 import * as os from 'node:os'
+import * as path from 'node:path'
 
 import * as vscode from 'vscode'
 
@@ -29,6 +30,13 @@ import * as utils from '../functions/utils.js'
 import { DataModel, DataNodeConfiguration } from './data-model.js'
 
 import { AsyncVoidFunction, LogLevelKey } from './definitions.js'
+
+// ----------------------------------------------------------------------------
+
+/**
+ * How long the `package.json` events must stop before the refresh starts.
+ */
+const refreshDelayMilliseconds = 300
 
 // ----------------------------------------------------------------------------
 
@@ -46,6 +54,9 @@ export class ExtensionManager implements vscode.Disposable {
 
   /** Completes when the models queued for publication are published. */
   #publicationQueue: Promise<void> = Promise.resolve()
+
+  /** The pending refresh requested by the `package.json` events. */
+  #refreshTimer: NodeJS.Timeout | undefined
 
   /** Reveals the Output channel of the extension. */
   #showLog: () => void
@@ -348,28 +359,67 @@ export class ExtensionManager implements vscode.Disposable {
       log.trace('registerPackageJsonWatchers()')
       const watcherPackageJson =
         vscode.workspace.createFileSystemWatcher('**/package.json')
-      watcherPackageJson.onDidChange(
-        this.guard('Refresh', async (e: vscode.Uri) => {
-          log.trace(`onDidChange() ${e.fsPath}`)
-          await this.refresh()
+      const handle = (eventName: string) =>
+        this.guard('Refresh', (e: vscode.Uri) => {
+          if (this.#isSearchedPackageJson(e)) {
+            log.trace(`${eventName}() ${e.fsPath}`)
+            this.#scheduleRefresh()
+          }
         })
-      )
-      watcherPackageJson.onDidDelete(
-        this.guard('Refresh', async (e: vscode.Uri) => {
-          log.trace(`onDidDelete() ${e.fsPath}`)
-          await this.refresh()
-        })
-      )
-      watcherPackageJson.onDidCreate(
-        this.guard('Refresh', async (e: vscode.Uri) => {
-          log.trace(`onDidCreate() ${e.fsPath}`)
-          await this.refresh()
-        })
-      )
+      watcherPackageJson.onDidChange(handle('onDidChange'))
+      watcherPackageJson.onDidDelete(handle('onDidDelete'))
+      watcherPackageJson.onDidCreate(handle('onDidCreate'))
       this.vscodeContext.subscriptions.push(watcherPackageJson)
 
       this.watcherPackageJson = watcherPackageJson
     }
+  }
+
+  /**
+   * Check whether the search for packages reads a `package.json` file.
+   *
+   * @remarks
+   * It applies the rules of the search: the names of the folders, the
+   * `xpack.maxSearchDepthLevel` setting, and the `xpack.exclude` setting.
+   * With nested workspace folders, one that reads the file is enough.
+   *
+   * @param uri - The `package.json` file.
+   * @returns `true` if a change of the file may change the data model.
+   */
+  #isSearchedPackageJson(uri: vscode.Uri): boolean {
+    const folderPath = path.dirname(uri.fsPath)
+
+    return (vscode.workspace.workspaceFolders ?? []).some((workspaceFolder) => {
+      const relativePath = path.relative(workspaceFolder.uri.fsPath, folderPath)
+      const names = relativePath === '' ? [] : relativePath.split(path.sep)
+      const configuration = vscode.workspace.getConfiguration(
+        'xpack',
+        workspaceFolder.uri
+      )
+      const depth = configuration.get<number>('maxSearchDepthLevel', 3)
+
+      // A path outside the workspace folder starts with `..`, or, for
+      // another Windows drive, is absolute.
+      return (
+        !path.isAbsolute(relativePath) &&
+        names.every((name) => utils.isSearchedFolderName(name)) &&
+        names.length <= Math.max(depth, 0) &&
+        !utils
+          .getExcludePatterns(configuration)
+          .some((pattern) => utils.testForExclusionPattern(folderPath, pattern))
+      )
+    })
+  }
+
+  /**
+   * Refresh after a short delay, which each new call restarts, so that a
+   * series of events, as during `xpm install`, starts a single refresh.
+   */
+  #scheduleRefresh(): void {
+    clearTimeout(this.#refreshTimer)
+    this.#refreshTimer = setTimeout(() => {
+      void this.guard('Refresh', async () => this.refresh())()
+    }, refreshDelayMilliseconds)
   }
 
   /**
@@ -428,6 +478,8 @@ export class ExtensionManager implements vscode.Disposable {
   // --------------------------------------------------------------------------
 
   async dispose(): Promise<void> {
+    clearTimeout(this.#refreshTimer)
+
     // Abandon the refreshes still in progress.
     this.dataCandidates.forEach((data) => {
       data.cancellation.cancel()
