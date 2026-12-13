@@ -44,7 +44,7 @@ export interface InvalidConfiguration {
 
 // ----------------------------------------------------------------------------
 
-export class DataModel implements vscode.Disposable {
+export class DataModel {
   // --------------------------------------------------------------------------
   // Members.
 
@@ -111,13 +111,6 @@ export class DataModel implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
   // Methods.
-
-  dispose(): void {
-    // Dispose the current hierarchy, recursively.
-    this.workspaceFolders.forEach((node) => {
-      node.dispose()
-    })
-  }
 
   /**
    * Yield to the event loop if the evaluation has been running for more
@@ -868,7 +861,7 @@ export class DataModel implements vscode.Disposable {
 /**
  * The base class for all data model nodes.
  */
-export class DataNode implements vscode.Disposable {
+export class DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
@@ -881,14 +874,6 @@ export class DataNode implements vscode.Disposable {
   constructor({ name, log }: { name: string; log: Logger }) {
     this.name = name
     this.log = log
-  }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.name = undefined as unknown as string
-    this.log = undefined as unknown as Logger
   }
 }
 
@@ -953,17 +938,6 @@ export class DataNodeWorkspaceFolder extends DataNode {
     this.packages.push(dataNodePackage)
 
     return dataNodePackage
-  }
-
-  dispose(): void {
-    this.packages.forEach((node) => {
-      node.dispose()
-    })
-
-    this.packages = undefined as unknown as DataNodePackage[]
-    this.workspaceFolder = undefined as unknown as vscode.WorkspaceFolder
-
-    this.log = undefined as unknown as Logger
   }
 }
 
@@ -1158,39 +1132,6 @@ export class DataNodePackage extends DataNode {
 
     return dataNodeConfiguration
   }
-
-  dispose(): void {
-    this.npmScripts.forEach((node) => {
-      node.dispose()
-    })
-    this.npmScripts = undefined as unknown as DataNodeNpmScript[]
-
-    this.npmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.npmCommands = undefined as unknown as DataNodeNpmCommand[]
-
-    this.xpmActions.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmActions = undefined as unknown as DataNodeXpmAction[]
-
-    this.xpmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmCommands = undefined as unknown as DataNodeXpmCommand[]
-
-    this.xpmConfigurations.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmConfigurations = undefined as unknown as DataNodeConfiguration[]
-
-    this.jsonPackage = undefined as unknown as xpmLib.JsonXpmPackage
-
-    this.parent = undefined as unknown as DataNodeWorkspaceFolder
-
-    super.dispose()
-  }
 }
 
 /**
@@ -1292,22 +1233,6 @@ export class DataNodeConfiguration extends DataNode {
 
     return dataNodeXpmCommand
   }
-
-  dispose(): void {
-    this.xpmActions.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmActions = undefined as unknown as DataNodeXpmAction[]
-
-    this.xpmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmCommands = undefined as unknown as DataNodeXpmCommand[]
-
-    this.parent = undefined as unknown as DataNodePackage
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -1368,17 +1293,6 @@ class DataNodeRunnable extends DataNode {
       return ''
     }
   }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    // Avoid type protection.
-    this.task = undefined as unknown as vscode.Task
-    this.parent = undefined as unknown as DataNodePackage
-
-    super.dispose()
-  }
 }
 
 /**
@@ -1419,15 +1333,6 @@ export class DataNodeXpmAction extends DataNodeRunnable {
 
   // --------------------------------------------------------------------------
   // Getters & setters.
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.value = undefined as unknown as string[]
-
-    super.dispose()
-  }
 }
 
 /**
@@ -1458,9 +1363,6 @@ export class DataNodeXpmCommand extends DataNodeRunnable {
 
   // --------------------------------------------------------------------------
   // Getters & setters.
-
-  // --------------------------------------------------------------------------
-  // Methods.
 }
 
 /**
@@ -1500,15 +1402,6 @@ export class DataNodeNpmScript extends DataNodeRunnable {
 
   // --------------------------------------------------------------------------
   // Getters & setters.
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.value = undefined as unknown as string
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -1541,9 +1434,6 @@ export class DataNodeNpmCommand extends DataNodeRunnable {
 
   // --------------------------------------------------------------------------
   // Getters & setters.
-
-  // --------------------------------------------------------------------------
-  // Methods.
 }
 
 // ----------------------------------------------------------------------------

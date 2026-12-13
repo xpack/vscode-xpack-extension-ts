@@ -132,7 +132,7 @@ export class Explorer implements vscode.Disposable {
  * Makes sure that all classes have a parent and implement get children(),
  * to simplify the data provider.
  */
-export class TreeItem extends vscode.TreeItem implements vscode.Disposable {
+export class TreeItem extends vscode.TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
@@ -157,14 +157,6 @@ export class TreeItem extends vscode.TreeItem implements vscode.Disposable {
 
   get children(): TreeItem[] {
     return []
-  }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.name = undefined as unknown as string
-    this.parent = undefined as unknown as TreeItem
   }
 }
 
@@ -298,35 +290,6 @@ export class TreeItemPackage extends TreeItem {
     this.xpmConfigurations.push(treeItem)
     return treeItem
   }
-
-  dispose(): void {
-    this.npmScripts.forEach((node) => {
-      node.dispose()
-    })
-    this.npmScripts = undefined as unknown as TreeItemNpmScript[]
-
-    this.npmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.npmCommands = undefined as unknown as TreeItemNpmCommand[]
-
-    this.xpmActions.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmActions = undefined as unknown as TreeItemXpmAction[]
-
-    this.xpmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmCommands = undefined as unknown as TreeItemXpmCommand[]
-
-    this.xpmConfigurations.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmConfigurations = undefined as unknown as TreeItemConfiguration[]
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -391,13 +354,6 @@ class TreeItemRunnable extends TreeItem {
   async runTask(): Promise<vscode.TaskExecution> {
     return await vscode.tasks.executeTask(this.task)
   }
-
-  dispose(): void {
-    this.parent = undefined as unknown as TreeItemRunnableParent
-    this.task = undefined as unknown as vscode.Task
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -426,15 +382,6 @@ export class TreeItemNpmScript extends TreeItemRunnable {
     this.tooltip = this.scriptValue
     this.contextValue = 'npmScript'
   }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.scriptValue = undefined as unknown as string
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -457,13 +404,6 @@ export class TreeItemNpmCommand extends TreeItemRunnable {
     this.iconPath = new vscode.ThemeIcon('wrench-subaction')
     this.tooltip = 'npm ' + commandName
     this.contextValue = 'npmCommand'
-  }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    super.dispose()
   }
 }
 
@@ -494,15 +434,6 @@ export class TreeItemXpmAction extends TreeItemRunnable {
     this.tooltip = this.actionValue.join('\n')
     this.contextValue = 'xpmAction'
   }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    this.actionValue = undefined as unknown as string[]
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -525,13 +456,6 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
     this.iconPath = new vscode.ThemeIcon('tools')
     this.tooltip = 'xpm ' + commandName
     this.contextValue = 'xpmCommand'
-  }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    super.dispose()
   }
 }
 
@@ -639,22 +563,6 @@ export class TreeItemConfiguration extends TreeItem {
     this.xpmCommands.push(treeItem)
     return treeItem
   }
-
-  dispose(): void {
-    this.parent = undefined as unknown as TreeItemPackage
-
-    this.xpmActions.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmActions = undefined as unknown as TreeItemXpmAction[]
-
-    this.xpmCommands.forEach((node) => {
-      node.dispose()
-    })
-    this.xpmCommands = undefined as unknown as TreeItemXpmCommand[]
-
-    super.dispose()
-  }
 }
 
 // ----------------------------------------------------------------------------
@@ -669,13 +577,6 @@ class TreeItemEmpty extends TreeItem {
 
     this.contextValue = 'empty'
     this.tooltip = 'xpm packages need the xpack property in package.json.'
-  }
-
-  // --------------------------------------------------------------------------
-  // Methods.
-
-  dispose(): void {
-    super.dispose()
   }
 }
 
@@ -889,10 +790,6 @@ export class XpackTreeDataProvider implements vscode.TreeDataProvider<TreeItem> 
     const log = this.log
 
     log.trace('XpackTreeDataProvider.refresh()')
-
-    this._tree?.forEach((node: TreeItem) => {
-      node.dispose()
-    })
 
     this._tree = null
     // Inform the tree that a repaint is necessary.

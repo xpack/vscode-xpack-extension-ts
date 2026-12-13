@@ -44,6 +44,9 @@ export class ExtensionManager implements vscode.Disposable {
   data: DataModel
   dataCandidates = new Set<DataModel>()
 
+  /** Completes when the models queued for publication are published. */
+  #publicationQueue: Promise<void> = Promise.resolve()
+
   watcherPackageJson: vscode.FileSystemWatcher | undefined
 
   selectedBuildConfiguration: DataNodeConfiguration | undefined
@@ -140,11 +143,39 @@ export class ExtensionManager implements vscode.Disposable {
       await data.createTree()
     } catch (err) {
       // Keep the current data.
+      this.dataCandidates.delete(data)
       log.error(`Refresh failed, ${(err as Error).message}`)
       return
-    } finally {
-      this.dataCandidates.delete(data)
     }
+
+    // Publish one model at a time, so that the callbacks of two refreshes
+    // never overlap.
+    const publication = this.#publicationQueue.then(async () => {
+      await this.#publish(data)
+      log.debug(
+        `Refresh completed in ${(performance.now() - startTime).toFixed(0)} ms`
+      )
+    })
+    this.#publicationQueue = publication.catch((err: unknown) => {
+      log.error(`Refresh failed, ${(err as Error).message}`)
+    })
+    await this.#publicationQueue
+
+    log.trace('ExtensionManager.refresh() completed')
+  }
+
+  /**
+   * Make a data model the current one and invoke the refresh callbacks,
+   * unless a newer refresh superseded it while it was built or queued.
+   *
+   * @param data - The new data model, still listed as a candidate.
+   * @returns A promise that resolves when the callbacks are completed.
+   */
+  async #publish(data: DataModel): Promise<void> {
+    const log = this.log
+
+    // Until now, a newer refresh could still cancel this candidate.
+    this.dataCandidates.delete(data)
 
     if (data.cancellation.token.isCancellationRequested) {
       log.debug('ExtensionManager.refresh() cancelled')
@@ -152,9 +183,7 @@ export class ExtensionManager implements vscode.Disposable {
     }
 
     // If no one requested this token cancellation, it is the winner.
-    const oldData = this.data
     this.data = data
-    oldData.dispose()
 
     // Use loop, not async Promise.all(), to preserve the order.
     for (const func of this.callbacksRefresh) {
@@ -175,12 +204,6 @@ export class ExtensionManager implements vscode.Disposable {
     log.debug(
       'Explorer ' + (this.data.packages.length > 0 ? 'shown' : 'hidden')
     )
-
-    log.debug(
-      `Refresh completed in ${(performance.now() - startTime).toFixed(0)} ms`
-    )
-
-    log.trace('ExtensionManager.refresh() completed')
   }
 
   // --------------------------------------------------------------------------
