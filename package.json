@@ -402,6 +402,9 @@
         "properties": {
           "xpmCommand": {
             "type": "string",
+            "enum": [
+              "install"
+            ],
             "description": "%taskdef.xpmCommand%"
           },
           "scriptName": {
