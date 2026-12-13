@@ -243,9 +243,13 @@ export class IntelliSense implements vscode.Disposable {
       return
     }
 
-    // Preserve the indentation of the existing file (tabs or spaces).
+    // Preserve the indentation and the line endings of the existing file.
     const indentation = utils.detectJsonIndentation(fileOldContent)
-    const fileNewContent = jsonc.stringify(json, null, indentation) + '\n'
+    const lineEnding = utils.detectLineEnding(fileOldContent)
+    // Block comments keep their line endings, hence the optional CR.
+    const fileNewContent = (
+      jsonc.stringify(json, null, indentation) + '\n'
+    ).replace(/\r?\n/g, lineEnding)
     if (fileNewContent === fileOldContent) {
       log.trace(`${jsonFilePath} unchanged, not written`)
       return
