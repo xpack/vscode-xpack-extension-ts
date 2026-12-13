@@ -208,9 +208,86 @@ export class DataModel implements vscode.Disposable {
       }
     }
 
-    // May be null.
     log.trace(`check folder ${folderPath} `)
 
+    try {
+      await this.#addPackageFromFolder({ folderPath, parentWorkspaceFolder })
+    } catch (err) {
+      // A single bad `package.json` must not abort the search; the
+      // subfolders are still searched.
+      log.warn(`${folderPath}: package ignored, ${(err as Error).message}`)
+    }
+
+    if (depth <= 0) {
+      return
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (this.cancellation.token.isCancellationRequested) {
+      return
+    }
+
+    // Recurse on children folders.
+    let entries: Dirent[]
+    try {
+      entries = await fs.readdir(folderPath, { withFileTypes: true })
+    } catch (err) {
+      log.warn(`${folderPath}: folder not searched, ${(err as Error).message}`)
+      return
+    }
+
+    const filteredFolders: Dirent[] = entries.filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith('.') &&
+        entry.name !== 'node_modules' &&
+        entry.name !== 'xpacks'
+    )
+
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (this.cancellation.token.isCancellationRequested) {
+      return
+    }
+
+    // .map() confuses the linter, which enforces await.
+    const promises: Promise<void>[] = []
+    filteredFolders.forEach((entry) => {
+      promises.push(
+        this.#findPackageJsonFilesRecursive({
+          folderPath: path.join(folderPath, entry.name),
+          depth: depth - 1,
+          parentWorkspaceFolder,
+          exclude,
+        })
+      )
+    })
+
+    await Promise.all(promises)
+  }
+
+  /**
+   * If the folder has a `package.json` with npm scripts or xpm actions,
+   * add the package and its runnable entries to the model.
+   *
+   * @param params - The parameters.
+   * @param params.folderPath - The absolute path of the folder.
+   * @param params.parentWorkspaceFolder - The node of the workspace
+   * folder that includes the folder.
+   * @returns A promise that resolves when the package is added, or when
+   * it is known that there is nothing to add.
+   * @throws An error if the content of `package.json` cannot be
+   * processed.
+   */
+  async #addPackageFromFolder({
+    folderPath,
+    parentWorkspaceFolder,
+  }: {
+    folderPath: string
+    parentWorkspaceFolder: DataNodeWorkspaceFolder
+  }): Promise<void> {
+    const log = this.log
+
+    // May be null.
     const xpmPackage = new xpmLib.Package({
       log,
       packageFolderPath: folderPath,
@@ -297,46 +374,6 @@ export class DataModel implements vscode.Disposable {
         }
       }
     }
-
-    if (depth <= 0) {
-      return
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (this.cancellation.token.isCancellationRequested) {
-      return
-    }
-
-    // Recurse on children folders.
-    const entries = await fs.readdir(folderPath, { withFileTypes: true })
-
-    const filteredFolders: Dirent[] = entries.filter(
-      (entry) =>
-        entry.isDirectory() &&
-        !entry.name.startsWith('.') &&
-        entry.name !== 'node_modules' &&
-        entry.name !== 'xpacks'
-    )
-
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (this.cancellation.token.isCancellationRequested) {
-      return
-    }
-
-    // .map() confuses the linter, which enforces await.
-    const promises: Promise<void>[] = []
-    filteredFolders.forEach((entry) => {
-      promises.push(
-        this.#findPackageJsonFilesRecursive({
-          folderPath: path.join(folderPath, entry.name),
-          depth: depth - 1,
-          parentWorkspaceFolder,
-          exclude,
-        })
-      )
-    })
-
-    await Promise.all(promises)
   }
 
   addNpmCommands({

@@ -109,8 +109,8 @@ export class ExtensionManager implements vscode.Disposable {
    * activation. Its evaluation does not yield to the event loop, since
    * while other extensions are activating, yielding delays the refresh
    * by several seconds. Defaults to `false`.
-   * @returns A promise that resolves when the refresh is completed or
-   * cancelled.
+   * @returns A promise that resolves when the refresh is completed,
+   * cancelled, or failed; errors are logged, not propagated.
    */
   async refresh({
     isActivation = false,
@@ -136,9 +136,15 @@ export class ExtensionManager implements vscode.Disposable {
 
     // Start the tree creation process; it might not be ready
     // before another request comes.
-    await data.createTree()
-
-    this.dataCandidates.delete(data)
+    try {
+      await data.createTree()
+    } catch (err) {
+      // Keep the current data.
+      log.error(`Refresh failed, ${(err as Error).message}`)
+      return
+    } finally {
+      this.dataCandidates.delete(data)
+    }
 
     if (data.cancellation.token.isCancellationRequested) {
       log.debug('ExtensionManager.refresh() cancelled')
@@ -152,7 +158,12 @@ export class ExtensionManager implements vscode.Disposable {
 
     // Use loop, not async Promise.all(), to preserve the order.
     for (const func of this.callbacksRefresh) {
-      await func()
+      try {
+        await func()
+      } catch (err) {
+        // The failure of one feature must not affect the others.
+        log.error(`Refresh callback failed, ${(err as Error).message}`)
+      }
     }
 
     // Enable the explorer only if there were xPacks identified.
