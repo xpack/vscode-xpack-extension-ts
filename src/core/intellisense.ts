@@ -166,10 +166,11 @@ export class IntelliSense implements vscode.Disposable {
    * - https://code.visualstudio.com/docs/cpp/c-cpp-properties-schema-reference
    *
    * @remarks
-   * The `configurations` array is rebuilt in the order of the xpm build
-   * configurations. Existing entries with a matching name are reused,
-   * so the properties added to them by hand are preserved; entries that
-   * no longer correspond to a build configuration are removed. The
+   * The entries for the xpm build configurations come first, in their
+   * order. Existing entries with a matching name are reused, so the
+   * properties added to them by hand are preserved. Of the other entries,
+   * only those that the extension wrote earlier, as recorded in the
+   * workspace state, are removed; those added by hand are kept. The
    * other top-level properties are kept as they are. The indentation of
    * the existing file (tabs or a number of spaces) is preserved; a new
    * file is indented with 2 spaces.
@@ -238,15 +239,32 @@ export class IntelliSense implements vscode.Disposable {
       ? json.configurations
       : []
 
-    json.configurations = await this.updateCompileCommandsReferences(
+    const managedConfigurations = await this.updateCompileCommandsReferences(
       dataNodeWorkspaceFolder,
       oldConfigurations
     )
 
-    if (json.configurations.length === 0) {
+    if (managedConfigurations.length === 0) {
       // There are no build configurations; leave the file as it is.
       return
     }
+
+    // Keep the entries that the extension did not create.
+    const { workspaceState } = this.manager.vscodeContext
+    const stateKey = `cCppConfigurationNames:${folderPath}`
+    const managedNames = managedConfigurations.map(({ name }) => name)
+    const obsoleteNames = new Set<unknown>([
+      ...workspaceState.get<string[]>(stateKey, []),
+      ...managedNames,
+    ])
+    const otherConfigurations = oldConfigurations.filter(
+      (configuration) =>
+        !utils.isJsonObject(configuration) ||
+        !obsoleteNames.has(
+          (configuration as JsonCCppPropertiesConfiguration).name
+        )
+    ) as JsonCCppPropertiesConfiguration[]
+    json.configurations = [...managedConfigurations, ...otherConfigurations]
 
     // Preserve the indentation and the line endings of the existing file.
     const indentation = utils.detectJsonIndentation(fileOldContent)
@@ -257,12 +275,13 @@ export class IntelliSense implements vscode.Disposable {
     ).replace(/\r?\n/g, lineEnding)
     if (fileNewContent === fileOldContent) {
       log.trace(`${jsonFilePath} unchanged, not written`)
-      return
+    } else {
+      await fs.mkdir(vscodeFolderPath, { recursive: true })
+      await fs.writeFile(jsonFilePath, fileNewContent)
+      log.trace(`${jsonFilePath} written back`)
     }
 
-    await fs.mkdir(vscodeFolderPath, { recursive: true })
-    await fs.writeFile(jsonFilePath, fileNewContent)
-    log.trace(`${jsonFilePath} written back`)
+    await workspaceState.update(stateKey, managedNames)
   }
 
   /**

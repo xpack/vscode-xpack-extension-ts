@@ -222,6 +222,10 @@ in the `.vscode/c_cpp_properties.json` file, and the xPack
 extension automatically maps the `package.json` build configurations
 to VS Code configurations.
 
+Configurations added by hand to this file are preserved; the extension
+removes only those that it created, when their build configurations no
+longer exist.
+
 IntelliSense correctly renders the content for the _active_
 configuration, shown in the status bar.
 
