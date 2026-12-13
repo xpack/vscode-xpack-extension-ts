@@ -17,8 +17,9 @@
 /**
  * To locate commands use:
  * - `view == xPackActions` (set via createTreeView())
- * - `viewItem == action | command | configuration | package
- * (set via treeItem.contextValue)
+ * - `viewItem == <value>` (set via treeItem.contextValue), where the
+ *   value is one of `package`, `configuration`, `invalidConfiguration`,
+ *   `npmScript`, `npmCommand`, `xpmAction`, `xpmCommand`, or `problem`
  */
 
 import * as path from 'node:path'

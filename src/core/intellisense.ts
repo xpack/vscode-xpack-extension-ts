@@ -508,7 +508,7 @@ export class IntelliSense implements vscode.Disposable {
 }
 
 // ----------------------------------------------------------------------------
-// Not yet used, for now use the CMake configuration provider.
+// Not yet used; its registration, in `IntelliSense`, is disabled.
 
 // Cpp calls:
 // - canProvideBrowseConfigurationsPerFolder

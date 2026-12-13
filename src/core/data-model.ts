@@ -313,7 +313,6 @@ export class DataModel {
   }): Promise<void> {
     const log = this.log
 
-    // May be null.
     const xpmPackage = new xpmLib.Package({
       log,
       packageFolderPath: folderPath,

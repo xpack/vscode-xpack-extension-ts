@@ -285,7 +285,7 @@ export class Commands implements vscode.Disposable {
   async #createXpmProject(commandArguments: string[]): Promise<void> {
     const log = this.log
 
-    log.trace('Command._createProject()')
+    log.trace('Command.createXpmProject()')
 
     const homeUri = vscode.Uri.file(os.homedir())
     const defaultUri =
