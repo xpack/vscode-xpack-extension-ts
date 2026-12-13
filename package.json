@@ -307,7 +307,7 @@
     "configuration": {
       "id": "xpack",
       "type": "object",
-      "title": "xPack C/C++ Build Tools",
+      "title": "xPack C/C++ Managed Build Tools",
       "properties": {
         "xpack.maxSearchDepthLevel": {
           "type": "integer",

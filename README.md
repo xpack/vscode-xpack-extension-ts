@@ -3,7 +3,7 @@
 [![license](https://img.shields.io/github/license/xpack/vscode-xpack-extension-ts.svg)](https://github.com/xpack/vscode-xpack-extension-ts/blob/xpack/LICENSE)
 [![Code Style: typescript-eslint](https://badgen.net/badge/code%20style/typescript-eslint/blue?icon=typescript)](https://typescript-eslint.io)
 
-# xPack C/C++ Managed Build
+# xPack C/C++ Managed Build Tools
 
 A Visual Studio Code extension for managing and building C/C++ projects with CMake, Meson,
 and other tools, utilising the xPack tools.
@@ -22,7 +22,7 @@ projects, with an emphasis on **modern C/C++** and **embedded** applications.
 
 ## Overview
 
-The [xPack C/C++ Managed Build extension](https://xpack.github.io/vscode/)
+The [xPack C/C++ Managed Build Tools extension](https://xpack.github.io/vscode/)
 is an open-source project hosted on
 [GitHub](https://github.com/xpack/vscode-xpack-extension-ts) and
 forms part of the [xPack Reproducible Build Framework](https://xpack.github.io/).
@@ -51,7 +51,7 @@ TL;DR: **View** → **Command Palette...** →
 (however, it is recommended to read the
 [Quick Start](https://xpack.github.io/vscode/quick-start/) page).
 
-The simplest way to begin with the VS Code **xPack C/C++ Managed Build**
+The simplest way to begin with the VS Code **xPack C/C++ Managed Build Tools**
 extension is to create a basic _Hello World_ project.
 
 Open the

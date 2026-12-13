@@ -420,6 +420,8 @@ export class TreeItemNpmCommand extends TreeItemRunnable {
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     this.iconPath = new vscode.ThemeIcon('wrench-subaction')
+    // The only command is `install`; the name is used to copy it.
+    this.label = 'Install npm Dependencies'
     this.tooltip = 'npm ' + commandName
     this.contextValue = 'npmCommand'
   }
@@ -481,6 +483,8 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     this.iconPath = new vscode.ThemeIcon('tools')
+    // The only command is `install`; the name is used to copy it.
+    this.label = 'Install xpm Dependencies'
     this.tooltip = 'xpm ' + commandName
     this.contextValue = 'xpmCommand'
   }
