@@ -830,10 +830,12 @@ export class DataModel {
   }): vscode.Task {
     const relativePath = dataNodePackage.folderRelativePath
     let taskLabel = label
+    // A copy, since the array belongs to the caller.
+    const taskArguments = [...commandArguments]
 
     if (configurationName !== '') {
       taskDefinition.buildConfigurationName = configurationName
-      commandArguments.push('--config', configurationName)
+      taskArguments.push('--config', configurationName)
       taskLabel += ` ${configurationName}`
     }
 
@@ -844,7 +846,7 @@ export class DataModel {
 
     return utils.createTask({
       programName,
-      commandArguments,
+      commandArguments: taskArguments,
       scope: dataNodePackage.parent.workspaceFolder,
       folderPath: dataNodePackage.folderPath,
       taskLabel,
