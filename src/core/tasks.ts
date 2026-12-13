@@ -85,14 +85,18 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
     return this._tasks
   }
 
-  resolveTask(
-    task: vscode.Task,
-    token: vscode.CancellationToken
-  ): vscode.Task | undefined {
-    if (token.isCancellationRequested) {
-      return undefined
-    }
-    throw new Error('Method not yet implemented.')
+  /**
+   * Resolve a `tasks.json` entry of type `xPack`.
+   *
+   * @remarks
+   * The tasks are not built from their definitions; VS Code matches the
+   * entry with the tasks returned by `provideTasks()`, and reports it as
+   * not found if none matches.
+   *
+   * @returns Always `undefined`.
+   */
+  resolveTask(): vscode.Task | undefined {
+    return undefined
   }
 
   // --------------------------------------------------------------------------
