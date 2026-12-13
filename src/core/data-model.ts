@@ -774,12 +774,10 @@ export class DataModel {
     }
 
     const taskCommandArguments = commandArguments
-    let taskLabel
+    let taskLabel = `${command} install`
     if (configurationName !== '') {
-      taskLabel = `install configuration ${configurationName} dependencies`
+      taskLabel += ` ${configurationName}`
       taskCommandArguments.push('--config', configurationName)
-    } else {
-      taskLabel = 'install project dependencies'
     }
 
     if (relativePath !== '') {
