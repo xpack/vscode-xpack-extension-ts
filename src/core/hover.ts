@@ -34,7 +34,7 @@ export class Hover implements vscode.Disposable {
 
   static register(manager: ExtensionManager): Hover {
     const _hover = new Hover(manager)
-    manager.subscriptions.push(_hover)
+    manager.vscodeContext.subscriptions.push(_hover)
 
     const log = manager.log
 
@@ -87,9 +87,7 @@ export class Hover implements vscode.Disposable {
   // Methods.
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('Hover.dispose()')
+    // Nothing to do.
   }
 
   // --------------------------------------------------------------------------

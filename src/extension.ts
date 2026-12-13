@@ -114,13 +114,13 @@ export async function activate(
  * VS Code calls this function, usually when shutting down, but also
  * when the extension in disabled or uninstalled.
  */
-export async function deactivate(): Promise<void> {
+export function deactivate(): void {
   // Undefined if the activation failed before creating it.
   if (_manager === undefined) {
     return
   }
 
-  await _manager.dispose()
+  _manager.dispose()
 
   const log = _manager.log
 

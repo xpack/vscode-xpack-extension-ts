@@ -68,7 +68,7 @@ export class Explorer implements vscode.Disposable {
 
   static register(manager: ExtensionManager): Explorer {
     const _explorer = new Explorer(manager)
-    manager.subscriptions.push(_explorer)
+    manager.vscodeContext.subscriptions.push(_explorer)
 
     const log = manager.log
 
@@ -96,8 +96,6 @@ export class Explorer implements vscode.Disposable {
 
     this._treeDataProvider = new XpackTreeDataProvider(manager)
 
-    const context: vscode.ExtensionContext = manager.vscodeContext
-
     // eslint-disable-next-line @typescript-eslint/require-await
     manager.addCallbackRefresh(async () => {
       this._treeDataProvider.refresh()
@@ -107,7 +105,6 @@ export class Explorer implements vscode.Disposable {
       treeDataProvider: this._treeDataProvider,
       showCollapseAll: true,
     })
-    context.subscriptions.push(this._treeView)
     log.trace('tree view xPackActions registered')
   }
 
@@ -115,10 +112,6 @@ export class Explorer implements vscode.Disposable {
   // Methods.
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('Explorer.dispose()')
-
     this._treeView.dispose()
     this._treeDataProvider.dispose()
   }

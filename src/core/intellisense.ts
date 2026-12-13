@@ -68,7 +68,7 @@ export class IntelliSense implements vscode.Disposable {
 
   static register(manager: ExtensionManager): IntelliSense {
     const _intellisense = new IntelliSense(manager)
-    manager.subscriptions.push(_intellisense)
+    manager.vscodeContext.subscriptions.push(_intellisense)
 
     const log = manager.log
 
@@ -504,10 +504,6 @@ export class IntelliSense implements vscode.Disposable {
   // --------------------------------------------------------------------------
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('IntelliSense.dispose()')
-
     if (this._cppToolsAPI != null) {
       this._cppToolsAPI.dispose()
     }
@@ -621,9 +617,7 @@ export class XpackCppConfigurationProvider
   }
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('XpackCppConfigurationProvider.dispose()')
+    // Nothing to do.
   }
 
   // --------------------------------------------------------------------------

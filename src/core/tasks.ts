@@ -37,7 +37,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
   // Factory method pattern.
   static register(manager: ExtensionManager): TaskProvider {
     const _taskProvider = new TaskProvider(manager)
-    manager.subscriptions.push(_taskProvider)
+    manager.vscodeContext.subscriptions.push(_taskProvider)
 
     const log = manager.log
 
@@ -125,10 +125,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
   }
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('TaskProvider.dispose()')
-    // Nothing to do
+    // Nothing to do.
   }
 
   // --------------------------------------------------------------------------

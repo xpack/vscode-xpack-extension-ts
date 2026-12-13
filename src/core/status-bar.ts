@@ -38,7 +38,7 @@ export class StatusBar implements vscode.Disposable {
   // Factory method pattern.
   static register(manager: ExtensionManager): StatusBar {
     const _statusBar = new StatusBar(manager)
-    manager.subscriptions.push(_statusBar)
+    manager.vscodeContext.subscriptions.push(_statusBar)
 
     const log = manager.log
 
@@ -129,10 +129,7 @@ export class StatusBar implements vscode.Disposable {
   }
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('StatusBar.dispose()')
-    // Nothing to do
+    // Nothing to do.
   }
 
   // --------------------------------------------------------------------------

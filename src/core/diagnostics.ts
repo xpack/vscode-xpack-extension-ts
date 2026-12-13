@@ -36,7 +36,7 @@ export class Diagnostics implements vscode.Disposable {
    */
   static register(manager: ExtensionManager): Diagnostics {
     const _diagnostics = new Diagnostics(manager)
-    manager.subscriptions.push(_diagnostics)
+    manager.vscodeContext.subscriptions.push(_diagnostics)
 
     manager.log.trace('Diagnostics object created')
     return _diagnostics

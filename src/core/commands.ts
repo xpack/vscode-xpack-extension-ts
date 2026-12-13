@@ -60,7 +60,7 @@ export class Commands implements vscode.Disposable {
   // Factory method pattern.
   static register(extensionManager: ExtensionManager): Commands {
     const _commands = new Commands(extensionManager)
-    extensionManager.subscriptions.push(_commands)
+    extensionManager.vscodeContext.subscriptions.push(_commands)
 
     const log = extensionManager.log
 
@@ -608,10 +608,7 @@ export class Commands implements vscode.Disposable {
   // --------------------------------------------------------------------------
 
   dispose(): void {
-    const log = this.log
-
-    log.trace('Commands.dispose()')
-    // Nothing to do
+    // Nothing to do.
   }
 
   // --------------------------------------------------------------------------

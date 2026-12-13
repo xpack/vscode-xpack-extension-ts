@@ -104,7 +104,8 @@ triggers `manager.refresh()`.
 
 - Feature classes implement `vscode.Disposable`, are created through a
   static `register(manager)` factory, and push themselves onto
-  `manager.subscriptions`.
+  `manager.vscodeContext.subscriptions`. Their `dispose()` methods do
+  not log, since the Output channel may already be disposed.
 - Commands are registered from the table in the `Commands` constructor.
   Command and event handlers are wrapped with `manager.guard()`, which
   reports the errors they do not handle, through

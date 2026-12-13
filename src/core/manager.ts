@@ -71,8 +71,6 @@ export class ExtensionManager implements vscode.Disposable {
 
   selectedBuildConfiguration: DataNodeConfiguration | undefined
 
-  subscriptions: vscode.Disposable[] = []
-
   onSelectBuildConfiguration: vscode.EventEmitter<DataNodeConfiguration> =
     new vscode.EventEmitter<DataNodeConfiguration>()
 
@@ -501,21 +499,20 @@ export class ExtensionManager implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
-  async dispose(): Promise<void> {
+  /**
+   * Stop the pending and running refreshes.
+   *
+   * @remarks
+   * Called at deactivation, before VS Code disposes the features, which
+   * are in the subscriptions of the extension context.
+   */
+  dispose(): void {
     clearTimeout(this.#refreshTimer)
 
     // Abandon the refreshes still in progress.
     this.dataCandidates.forEach((data) => {
       data.cancellation.cancel()
     })
-
-    for (const element of this.subscriptions) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const object = element.dispose()
-      if (utils.isPromise(object)) {
-        await object
-      }
-    }
 
     this.onSelectBuildConfiguration.dispose()
   }
