@@ -1,0 +1,23 @@
+{
+  "name": "unusual-names",
+  "version": "0.1.0",
+  "xpack": {
+    "buildConfigurations": {
+      "": {
+        "actions": {
+          "build": "echo empty-name"
+        }
+      },
+      "Debug x64 (é)": {
+        "actions": {
+          "build": "echo spaced-name"
+        }
+      },
+      "it's": {
+        "actions": {
+          "build": "echo quoted-name"
+        }
+      }
+    }
+  }
+}

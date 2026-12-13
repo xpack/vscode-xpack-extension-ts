@@ -1,0 +1,14 @@
+{
+  "name": "wrong-actions",
+  "version": "0.1.0",
+  "scripts": {
+    "still-listed": "echo still-listed"
+  },
+  "xpack": {
+    "actions": [
+      "not",
+      "an",
+      "object"
+    ]
+  }
+}

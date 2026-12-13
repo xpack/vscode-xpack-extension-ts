@@ -1,0 +1,10 @@
+{
+  "name": "wrong-configurations",
+  "version": "0.1.0",
+  "xpack": {
+    "actions": {
+      "still-listed": "echo still-listed"
+    },
+    "buildConfigurations": "not an object"
+  }
+}

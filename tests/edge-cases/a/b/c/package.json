@@ -1,0 +1,7 @@
+{
+  "name": "deepest-searched",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "echo test"
+  }
+}

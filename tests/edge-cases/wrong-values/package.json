@@ -1,0 +1,10 @@
+{
+  "name": "wrong-values",
+  "version": "0.1.0",
+  "xpack": {
+    "actions": {
+      "number": 1,
+      "good": "echo good"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "with-spaces",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "echo test"
+  },
+  "xpack": {
+    "actions": {
+      "build": "echo build"
+    },
+    "buildConfigurations": {
+      "Debug": {
+        "actions": {
+          "build": "echo build"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "inherited",
+  "version": "0.1.0",
+  "xpack": {
+    "buildConfigurations": {
+      "common": {
+        "hidden": true,
+        "actions": {
+          "prepare": "echo prepare {{ configuration.name }}",
+          "build": "echo build {{ configuration.name }}"
+        }
+      },
+      "Debug": {
+        "inherits": [
+          "common"
+        ]
+      },
+      "Release": {
+        "inherits": [
+          "common"
+        ],
+        "actions": {
+          "clean": "echo clean"
+        }
+      },
+      "Orphan": {
+        "inherits": [
+          "missing"
+        ],
+        "actions": {
+          "build": "echo build"
+        }
+      }
+    }
+  }
+}
