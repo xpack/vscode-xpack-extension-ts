@@ -35,15 +35,7 @@ import { Logger } from '@xpack/logger'
 
 import { ExtensionManager, BuildConfigurationPick } from './manager.js'
 
-import {
-  TreeItem,
-  TreeItemXpmAction,
-  TreeItemNpmCommand,
-  TreeItemConfiguration,
-  TreeItemPackage,
-  TreeItemNpmScript,
-  TreeItemXpmCommand,
-} from './explorer.js'
+import { TreeItem, TreeItemRunnable } from './explorer.js'
 
 import * as utils from '../functions/utils.js'
 import { DataNodeConfiguration } from './data-model.js'
@@ -101,14 +93,14 @@ export class Commands implements vscode.Disposable {
           manager.showLog()
         },
       ],
-      ['xpack.runNpmScript', (item) => this.runNpmScript(item)],
-      ['xpack.copyNpmScript', (item) => this.copyNpmScript(item)],
-      ['xpack.runNpmCommand', (item) => this.runNpmCommand(item)],
-      ['xpack.copyNpmCommand', (item) => this.copyNpmCommand(item)],
-      ['xpack.runXpmAction', (item) => this.runXpmAction(item)],
-      ['xpack.copyXpmAction', (item) => this.copyXpmAction(item)],
-      ['xpack.runXpmCommand', (item) => this.runXpmCommand(item)],
-      ['xpack.copyXpmCommand', (item) => this.copyXpmCommand(item)],
+      ['xpack.runNpmScript', (item) => this.runTreeItem(item)],
+      ['xpack.copyNpmScript', (item) => this.copyTreeItem(item)],
+      ['xpack.runNpmCommand', (item) => this.runTreeItem(item)],
+      ['xpack.copyNpmCommand', (item) => this.copyTreeItem(item)],
+      ['xpack.runXpmAction', (item) => this.runTreeItem(item)],
+      ['xpack.copyXpmAction', (item) => this.copyTreeItem(item)],
+      ['xpack.runXpmCommand', (item) => this.runTreeItem(item)],
+      ['xpack.copyXpmCommand', (item) => this.copyTreeItem(item)],
       ['xpack.createProjectEmpty', () => this.createProjectEmpty()],
       ['xpack.createProjectHelloQuick', () => this.createProjectHelloQuick()],
       ['xpack.createProjectHello', () => this.createProjectHello()],
@@ -185,211 +177,37 @@ export class Commands implements vscode.Disposable {
   }
 
   /**
-   * Run a npm script.
+   * Run the task of a tree item.
    *
-   * @param treeItem - When invoked by the tree viewer it gets the
-   * TreeItem where the invocation occurred.
-   *
-   * Errors trigger a generic message, and the exceptions are not
-   * reflected in the output, so better use log messages.
+   * @param treeItem - The item on which the command was invoked.
+   * @returns A promise that resolves when the task is started.
    */
-  async runNpmScript(treeItem: TreeItem): Promise<void> {
+  async runTreeItem(treeItem: TreeItem): Promise<void> {
     const log = this.log
 
-    log.trace('Command.runNpmScript()')
-    if (treeItem instanceof TreeItemNpmScript) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('runXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
+    if (treeItem instanceof TreeItemRunnable) {
       log.trace(treeItem.task.execution)
       await treeItem.runTask()
     } else {
-      log.debug('runNpmScript(): treeItem not yet implemented')
-    }
-  }
-
-  async copyNpmScript(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.copyNpmScript()')
-    if (treeItem instanceof TreeItemNpmScript) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('copyXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-
-      let node = treeItem.parent
-      while (!(node instanceof TreeItemPackage)) {
-        node = node.parent
-      }
-
-      const projectFolderPath = node.dataNode.folderPath
-
-      const command =
-        `npm --prefix ${utils.quoteForShell(projectFolderPath)} ` +
-        `run ${utils.quoteForShell(treeItem.name)}`
-      log.trace(command)
-      await vscode.env.clipboard.writeText(command)
-    } else {
-      log.debug('copyNpmScript(): treeItem not yet implemented')
+      log.debug('runTreeItem(): treeItem not runnable')
     }
   }
 
   /**
-   * Run a command.
+   * Copy the command line of a tree item to the clipboard.
    *
-   * @param treeItem - When invoked by the tree viewer it gets the
-   * TreeItem where the invocation occurred.
+   * @param treeItem - The item on which the command was invoked.
+   * @returns A promise that resolves when the text is in the clipboard.
    */
-  async runNpmCommand(treeItem: TreeItem): Promise<void> {
+  async copyTreeItem(treeItem: TreeItem): Promise<void> {
     const log = this.log
 
-    log.trace('Command.runNpmCommand()')
-    if (treeItem instanceof TreeItemNpmCommand) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('runNpmCommand(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-      await treeItem.runTask()
-    } else {
-      log.debug('runNpmCommand(): treeItem not yet implemented')
-    }
-  }
-
-  async copyNpmCommand(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.copyNpmCommand()')
-    if (treeItem instanceof TreeItemNpmCommand) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('copyXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-
-      let node = treeItem.parent
-      while (!(node instanceof TreeItemPackage)) {
-        node = node.parent
-      }
-
-      const projectFolderPath = node.dataNode.folderPath
-
-      // The command name is like `npm install` or `xpm install`.
-      const command =
-        `npm --prefix ${utils.quoteForShell(projectFolderPath)} ` +
-        treeItem.name
+    if (treeItem instanceof TreeItemRunnable) {
+      const command = treeItem.commandLine
       log.trace(command)
       await vscode.env.clipboard.writeText(command)
     } else {
-      log.debug('copyNpmCommand(): treeItem not yet implemented')
-    }
-  }
-
-  /**
-   * Run an xpm action.
-   *
-   * @param treeItem - When invoked by the tree viewer it gets the
-   * TreeItem where the invocation occurred.
-   *
-   * Errors trigger a generic message, and the exceptions are not
-   * reflected in the output, so better use log messages.
-   */
-  async runXpmAction(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.runXpmAction()')
-    if (treeItem instanceof TreeItemXpmAction) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('runXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-      await treeItem.runTask()
-    } else {
-      log.debug('runXpmAction(): treeItem not yet implemented')
-    }
-  }
-
-  async copyXpmAction(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.copyXpmAction()')
-    if (treeItem instanceof TreeItemXpmAction) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('copyXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-      let command = `xpm run ${utils.quoteForShell(treeItem.name)}`
-      if (treeItem.parent instanceof TreeItemConfiguration) {
-        command += ` --config ${utils.quoteForShell(treeItem.parent.name)}`
-      }
-
-      let node = treeItem.parent
-      while (!(node instanceof TreeItemPackage)) {
-        node = node.parent
-      }
-
-      const projectFolderPath = node.dataNode.folderPath
-
-      command += ` -C ${utils.quoteForShell(projectFolderPath)}`
-      log.trace(command)
-      await vscode.env.clipboard.writeText(command)
-    } else {
-      log.debug('copyXpmAction(): treeItem not yet implemented')
-    }
-  }
-
-  /**
-   * Run an xpm command.
-   *
-   * @param treeItem - When invoked by the tree viewer it gets the
-   * TreeItem where the invocation occurred.
-   */
-  async runXpmCommand(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.runXpmCommand()')
-    if (treeItem instanceof TreeItemXpmCommand) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('runNpmCommand(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-      await treeItem.runTask()
-    } else {
-      log.debug('runXpmCommand(): treeItem not yet implemented')
-    }
-  }
-
-  async copyXpmCommand(treeItem: TreeItem): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.copyXpmCommand()')
-    if (treeItem instanceof TreeItemXpmCommand) {
-      // if (treeItem.task === undefined) {
-      //   log.debug('copyXpmAction(): inconsistent treeItem, no task')
-      //   return
-      // }
-      log.trace(treeItem.task.execution)
-
-      let node = treeItem.parent
-      while (!(node instanceof TreeItemPackage)) {
-        node = node.parent
-      }
-
-      const projectFolderPath = node.dataNode.folderPath
-
-      // The command name is like `npm install` or `xpm install`.
-      const command =
-        `xpm ${treeItem.name} ` + `-C ${utils.quoteForShell(projectFolderPath)}`
-      log.trace(command)
-      await vscode.env.clipboard.writeText(command)
-    } else {
-      log.debug('copyXpmCommand(): treeItem not yet implemented')
+      log.debug('copyTreeItem(): treeItem not runnable')
     }
   }
 

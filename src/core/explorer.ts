@@ -45,6 +45,8 @@ import {
 
 import { packageJsonFileName } from './definitions.js'
 
+import * as utils from '../functions/utils.js'
+
 // ----------------------------------------------------------------------------
 
 type ActionsTree =
@@ -295,8 +297,10 @@ export class TreeItemPackage extends TreeItem {
 
 // ----------------------------------------------------------------------------
 
-// Internal, not exported.
-class TreeItemRunnable extends TreeItem {
+/**
+ * An item that can be run as a task, or copied as a command line.
+ */
+export abstract class TreeItemRunnable extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
@@ -349,6 +353,21 @@ class TreeItemRunnable extends TreeItem {
   // --------------------------------------------------------------------------
   // Methods.
 
+  /** The command line that does the same as the task, for a terminal. */
+  abstract get commandLine(): string
+
+  /** The item of the package that the runnable belongs to. */
+  get packageItem(): TreeItemPackage {
+    return this.parent instanceof TreeItemConfiguration
+      ? this.parent.parent
+      : this.parent
+  }
+
+  /** The folder of the package, quoted for a command line. */
+  protected get quotedFolderPath(): string {
+    return utils.quoteForShell(this.packageItem.dataNode.folderPath)
+  }
+
   /**
    * Make a click on the item show where it is defined.
    *
@@ -356,15 +375,10 @@ class TreeItemRunnable extends TreeItem {
    * order of preference.
    */
   protected openDefinitionOnClick(jsonPaths: string[][]): void {
-    const packageItem =
-      this.parent instanceof TreeItemConfiguration
-        ? this.parent.parent
-        : this.parent
-
     this.command = {
       title: 'Open Definition',
       command: 'xpack.openDefinition',
-      arguments: [packageItem.packageJsonPath, jsonPaths],
+      arguments: [this.packageItem.packageJsonPath, jsonPaths],
     }
   }
 
@@ -400,6 +414,11 @@ export class TreeItemNpmScript extends TreeItemRunnable {
     this.contextValue = 'npmScript'
     this.openDefinitionOnClick([['scripts', actionName]])
   }
+
+  get commandLine(): string {
+    const name = utils.quoteForShell(this.name)
+    return `npm --prefix ${this.quotedFolderPath} run ${name}`
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -424,6 +443,10 @@ export class TreeItemNpmCommand extends TreeItemRunnable {
     this.label = 'Install npm Dependencies'
     this.tooltip = 'npm ' + commandName
     this.contextValue = 'npmCommand'
+  }
+
+  get commandLine(): string {
+    return `npm --prefix ${this.quotedFolderPath} ${this.name}`
   }
 }
 
@@ -463,6 +486,14 @@ export class TreeItemXpmAction extends TreeItemRunnable {
         : [['xpack', 'actions', actionName]]
     )
   }
+
+  get commandLine(): string {
+    let command = `xpm run ${utils.quoteForShell(this.name)}`
+    if (this.parent instanceof TreeItemConfiguration) {
+      command += ` --config ${utils.quoteForShell(this.parent.name)}`
+    }
+    return `${command} -C ${this.quotedFolderPath}`
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -487,6 +518,10 @@ export class TreeItemXpmCommand extends TreeItemRunnable {
     this.label = 'Install xpm Dependencies'
     this.tooltip = 'xpm ' + commandName
     this.contextValue = 'xpmCommand'
+  }
+
+  get commandLine(): string {
+    return `xpm ${this.name} -C ${this.quotedFolderPath}`
   }
 }
 
