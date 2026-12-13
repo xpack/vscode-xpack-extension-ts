@@ -239,7 +239,7 @@ export class DataModel {
       } catch (err) {
         // A single bad `package.json` must not abort the search; the
         // subfolders are still searched.
-        const message = `package ignored, ${(err as Error).message}`
+        const message = `package ignored, ${utils.getErrorMessage(err)}`
         log.warn(`${folderPath}: ${message}`)
         this.problems.push({
           folderPath,
@@ -264,7 +264,9 @@ export class DataModel {
     try {
       entries = await fs.readdir(folderPath, { withFileTypes: true })
     } catch (err) {
-      log.warn(`${folderPath}: folder not searched, ${(err as Error).message}`)
+      log.warn(
+        `${folderPath}: folder not searched, ${utils.getErrorMessage(err)}`
+      )
       return
     }
 
@@ -389,7 +391,7 @@ export class DataModel {
               })
             }
           } catch (err) {
-            const message = `xpm actions ignored, ` + (err as Error).message
+            const message = `xpm actions ignored, ` + utils.getErrorMessage(err)
             log.error(`${folderPath}: ${message}`)
             this.problems.push({
               folderPath,
@@ -409,7 +411,7 @@ export class DataModel {
             }
           } catch (err) {
             const message =
-              `xpm buildConfigurations ignored, ` + (err as Error).message
+              `xpm buildConfigurations ignored, ` + utils.getErrorMessage(err)
             log.error(`${folderPath}: ${message}`)
             this.problems.push({
               folderPath,
@@ -441,7 +443,7 @@ export class DataModel {
       const content = await fs.readFile(path.join(folderPath, 'package.json'))
       JSON.parse(content.toString())
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (!utils.isFileNotFoundError(err)) {
         throw err
       }
     }
@@ -700,7 +702,7 @@ export class DataModel {
           parent: dataNodeConfiguration,
         })
       } catch (err) {
-        const errorMessage = (err as Error).message
+        const errorMessage = utils.getErrorMessage(err)
         const message =
           `build configuration "${buildConfigurationName}": ` + errorMessage
         log.error(`${parent.folderPath}: ${message}`)

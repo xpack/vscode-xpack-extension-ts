@@ -253,6 +253,28 @@ export async function pathExists(filePath: string): Promise<boolean> {
 }
 
 /**
+ * Get the message of a caught value, which is not necessarily an
+ * `Error`.
+ *
+ * @param error - The caught value.
+ * @returns The message of an `Error`, otherwise the value as a string.
+ */
+export function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Check if a caught value is the error reported for a file or folder
+ * that does not exist.
+ *
+ * @param error - The caught value.
+ * @returns `true` for an `Error` with the code `ENOENT`.
+ */
+export function isFileNotFoundError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
+}
+
+/**
  * Convert the value of the `xpack.loggingLevel` setting to a level of
  * the logger.
  *

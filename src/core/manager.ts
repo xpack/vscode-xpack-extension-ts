@@ -133,7 +133,7 @@ export class ExtensionManager implements vscode.Disposable {
    * @param error - The caught value.
    */
   reportError(context: string, error: unknown): void {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = utils.getErrorMessage(error)
     this.log.error(`${context} failed: ${message}`)
 
     if (this.#isErrorShown) {
@@ -353,7 +353,7 @@ export class ExtensionManager implements vscode.Disposable {
         )
         log.info(`npm.exclude=${newArray.join()}`)
       } catch (err) {
-        log.warn(`npm.exclude not updated, ${(err as Error).message}`)
+        log.warn(`npm.exclude not updated, ${utils.getErrorMessage(err)}`)
       }
     }
   }

@@ -201,10 +201,10 @@ export class IntelliSense implements vscode.Disposable {
     try {
       fileOldContent = await fs.readFile(jsonFilePath, 'utf8')
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (!utils.isFileNotFoundError(err)) {
         log.warn(
           `${jsonFilePath} cannot be read, not updated, ` +
-            (err as Error).message
+            utils.getErrorMessage(err)
         )
         return
       }
@@ -223,7 +223,7 @@ export class IntelliSense implements vscode.Disposable {
       } catch (err) {
         log.warn(
           `${jsonFilePath} is not valid JSON, not updated, ` +
-            (err as Error).message
+            utils.getErrorMessage(err)
         )
         return
       }
