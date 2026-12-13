@@ -785,15 +785,15 @@ export class DataModel {
     }
     this.log.trace(taskDefinition)
 
-    const task = utils.createTask(
-      command,
-      taskCommandArguments,
-      dataNodePackage.parent.workspaceFolder,
+    const task = utils.createTask({
+      programName: command,
+      commandArguments: taskCommandArguments,
+      scope: dataNodePackage.parent.workspaceFolder,
       folderPath,
       taskLabel,
       taskDefinition,
-      this.log
-    )
+      log: this.log,
+    })
 
     return task
   }
@@ -823,15 +823,15 @@ export class DataModel {
       taskLabel += ` (${relativePath})`
     }
 
-    const task = utils.createTask(
-      'npm',
+    const task = utils.createTask({
+      programName: 'npm',
       commandArguments,
-      dataNodePackage.parent.workspaceFolder,
+      scope: dataNodePackage.parent.workspaceFolder,
       folderPath,
       taskLabel,
       taskDefinition,
-      this.log
-    )
+      log: this.log,
+    })
 
     return task
   }
@@ -871,15 +871,15 @@ export class DataModel {
       taskLabel += ` (${relativePath})`
     }
 
-    const task = utils.createTask(
-      'xpm',
+    const task = utils.createTask({
+      programName: 'xpm',
       commandArguments,
-      dataNodePackage.parent.workspaceFolder,
+      scope: dataNodePackage.parent.workspaceFolder,
       folderPath,
       taskLabel,
       taskDefinition,
-      this.log
-    )
+      log: this.log,
+    })
 
     return task
   }

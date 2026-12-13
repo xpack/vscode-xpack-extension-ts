@@ -502,15 +502,15 @@ export class Commands implements vscode.Disposable {
     const xpmProgramName = 'xpm'
     const taskLabel = [xpmProgramName, ...commandArguments].join(' ')
 
-    const task = utils.createTask(
-      xpmProgramName,
+    const task = utils.createTask({
+      programName: xpmProgramName,
       commandArguments,
-      vscode.TaskScope.Workspace,
-      folderUri.fsPath,
+      scope: vscode.TaskScope.Workspace,
+      folderPath: folderUri.fsPath,
       taskLabel,
-      { type: 'xPack' },
-      log
-    )
+      taskDefinition: { type: 'xPack' },
+      log,
+    })
 
     const exitCode = await this.#runTaskToEnd(task)
     log.debug(`'${taskLabel}' exit code: ${String(exitCode)}`)

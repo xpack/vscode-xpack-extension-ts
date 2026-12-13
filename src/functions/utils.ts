@@ -99,18 +99,40 @@ export function quoteForShell(
     : `'${value.replaceAll("'", "'\\''")}'`
 }
 
-export function createTask(
-  programName: string,
-  commandArguments: string[],
+/**
+ * Create a task that runs a program in a shell.
+ *
+ * @param params - The parameters.
+ * @param params.programName - The program, also used as the source of
+ * the task.
+ * @param params.commandArguments - The arguments, not quoted.
+ * @param params.scope - The scope of the task.
+ * @param params.folderPath - The folder in which the program runs.
+ * @param params.taskLabel - The name of the task.
+ * @param params.taskDefinition - The definition that identifies the task.
+ * @param params.log - The logger.
+ * @returns The task, not yet executed.
+ */
+export function createTask({
+  programName,
+  commandArguments,
+  scope,
+  folderPath,
+  taskLabel,
+  taskDefinition,
+  log,
+}: {
+  programName: string
+  commandArguments: string[]
   scope:
     | vscode.WorkspaceFolder
     | vscode.TaskScope.Global
-    | vscode.TaskScope.Workspace,
-  folderPath: string,
-  taskLabel: string,
-  taskDefinition: XpackTaskDefinition,
+    | vscode.TaskScope.Workspace
+  folderPath: string
+  taskLabel: string
+  taskDefinition: XpackTaskDefinition
   log: Logger
-): vscode.Task {
+}): vscode.Task {
   // VS Code would quote only the arguments with spaces; let it quote,
   // as suitable for the shell, all those with special characters.
   const quotedArguments = commandArguments.map((value) =>
