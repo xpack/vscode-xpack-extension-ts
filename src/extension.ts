@@ -68,7 +68,9 @@ export async function activate(
 
   log.debug('"ilg-vscode.xpack" activated')
 
-  const manager = new ExtensionManager(context, log)
+  const manager = new ExtensionManager(context, log, () => {
+    outputChannel.show(true)
+  })
   _manager = manager
 
   if (manager.hasLocalWorkspace()) {

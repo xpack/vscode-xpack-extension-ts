@@ -401,20 +401,27 @@ export class IntelliSense implements vscode.Disposable {
       vscode.workspace.workspaceFolders !== undefined
     ) {
       log.trace('registerCompileCommandsJsonWatchers()')
+      const operation = 'Updating c_cpp_properties.json'
       const watcherCompileCommandsJson =
         vscode.workspace.createFileSystemWatcher('**/compile_commands.json')
-      watcherCompileCommandsJson.onDidChange(async (e): Promise<void> => {
-        log.trace(`onDidChange() ${e.fsPath}`)
-        await this.refreshCompileCommands(vscode.FileChangeType.Changed, e)
-      })
-      watcherCompileCommandsJson.onDidDelete(async (e): Promise<void> => {
-        log.trace(`onDidDelete() ${e.fsPath}`)
-        await this.refreshCompileCommands(vscode.FileChangeType.Deleted, e)
-      })
-      watcherCompileCommandsJson.onDidCreate(async (e): Promise<void> => {
-        log.trace(`onDidCreate() ${e.fsPath}`)
-        await this.refreshCompileCommands(vscode.FileChangeType.Created, e)
-      })
+      watcherCompileCommandsJson.onDidChange(
+        this.manager.guard(operation, async (e: vscode.Uri) => {
+          log.trace(`onDidChange() ${e.fsPath}`)
+          await this.refreshCompileCommands(vscode.FileChangeType.Changed, e)
+        })
+      )
+      watcherCompileCommandsJson.onDidDelete(
+        this.manager.guard(operation, async (e: vscode.Uri) => {
+          log.trace(`onDidDelete() ${e.fsPath}`)
+          await this.refreshCompileCommands(vscode.FileChangeType.Deleted, e)
+        })
+      )
+      watcherCompileCommandsJson.onDidCreate(
+        this.manager.guard(operation, async (e: vscode.Uri) => {
+          log.trace(`onDidCreate() ${e.fsPath}`)
+          await this.refreshCompileCommands(vscode.FileChangeType.Created, e)
+        })
+      )
 
       const context = this.manager.vscodeContext
       context.subscriptions.push(watcherCompileCommandsJson)

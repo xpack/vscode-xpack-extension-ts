@@ -103,9 +103,10 @@ triggers `manager.refresh()`.
 - Feature classes implement `vscode.Disposable`, are created through a
   static `register(manager)` factory, and push themselves onto
   `manager.subscriptions`.
-- Commands are registered with `this` as the `thisArg`; the
-  `@typescript-eslint/unbound-method` rule is suppressed inline at each
-  registration.
+- Commands are registered from the table in the `Commands` constructor.
+  Command and event handlers are wrapped with `manager.guard()`, which
+  reports the errors they do not handle, through
+  `manager.reportError()`.
 - Relative imports use the `.js` extension (ESM resolution).
 - Logging goes through the shared `Logger` (`manager.log`); the level is
   taken from the `xpack.loggingLevel` setting at activation.

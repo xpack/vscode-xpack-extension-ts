@@ -47,6 +47,12 @@ export class ExtensionManager implements vscode.Disposable {
   /** Completes when the models queued for publication are published. */
   #publicationQueue: Promise<void> = Promise.resolve()
 
+  /** Reveals the Output channel of the extension. */
+  #showLog: () => void
+
+  /** Whether the error message is still waiting for an answer. */
+  #isErrorShown = false
+
   watcherPackageJson: vscode.FileSystemWatcher | undefined
 
   selectedBuildConfiguration: DataNodeConfiguration | undefined
@@ -61,9 +67,14 @@ export class ExtensionManager implements vscode.Disposable {
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(context: vscode.ExtensionContext, log: Logger) {
+  constructor(
+    context: vscode.ExtensionContext,
+    log: Logger,
+    showLog: () => void
+  ) {
     this.vscodeContext = context
     this.log = log
+    this.#showLog = showLog
 
     log.debug(`node: ${process.version}`)
     log.debug(`home: '${os.homedir()}'`)
@@ -97,6 +108,57 @@ export class ExtensionManager implements vscode.Disposable {
       })
     }
     return false
+  }
+
+  /**
+   * Log an unexpected error and tell the user about it.
+   *
+   * @remarks
+   * While a message is waiting for an answer, further errors are only
+   * logged, so that repeated events do not pile up messages.
+   *
+   * @param context - The operation that failed.
+   * @param error - The caught value.
+   */
+  reportError(context: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error)
+    this.log.error(`${context} failed: ${message}`)
+
+    if (this.#isErrorShown) {
+      return
+    }
+    this.#isErrorShown = true
+
+    const showLogItem = 'Show Log'
+    void vscode.window
+      .showErrorMessage(`xPack: ${context} failed: ${message}`, showLogItem)
+      .then((item) => {
+        this.#isErrorShown = false
+        if (item === showLogItem) {
+          this.#showLog()
+        }
+      })
+  }
+
+  /**
+   * Wrap a command or event handler, to report the errors it does not
+   * handle.
+   *
+   * @param context - The operation, as named in the error message.
+   * @param handler - The handler.
+   * @returns A handler that does not reject.
+   */
+  guard<T extends unknown[]>(
+    context: string,
+    handler: (...args: T) => unknown
+  ): (...args: T) => Promise<void> {
+    return async (...args: T): Promise<void> => {
+      try {
+        await handler(...args)
+      } catch (err) {
+        this.reportError(context, err)
+      }
+    }
   }
 
   addCallbackRefresh(func: AsyncVoidFunction): void {
@@ -145,7 +207,7 @@ export class ExtensionManager implements vscode.Disposable {
       // Keep the current data.
       this.dataCandidates.delete(data)
       data.cancellation.dispose()
-      log.error(`Refresh failed, ${(err as Error).message}`)
+      this.reportError('Refresh', err)
       return
     }
 
@@ -158,7 +220,7 @@ export class ExtensionManager implements vscode.Disposable {
       )
     })
     this.#publicationQueue = publication.catch((err: unknown) => {
-      log.error(`Refresh failed, ${(err as Error).message}`)
+      this.reportError('Refresh', err)
     })
     await this.#publicationQueue
 
@@ -196,7 +258,7 @@ export class ExtensionManager implements vscode.Disposable {
         await func()
       } catch (err) {
         // The failure of one feature must not affect the others.
-        log.error(`Refresh callback failed, ${(err as Error).message}`)
+        this.reportError('Refresh', err)
       }
     }
 
@@ -276,18 +338,24 @@ export class ExtensionManager implements vscode.Disposable {
       log.trace('registerPackageJsonWatchers()')
       const watcherPackageJson =
         vscode.workspace.createFileSystemWatcher('**/package.json')
-      watcherPackageJson.onDidChange(async (e): Promise<void> => {
-        log.trace(`onDidChange() ${e.fsPath}`)
-        await this.refresh()
-      })
-      watcherPackageJson.onDidDelete(async (e): Promise<void> => {
-        log.trace(`onDidDelete() ${e.fsPath}`)
-        await this.refresh()
-      })
-      watcherPackageJson.onDidCreate(async (e): Promise<void> => {
-        log.trace(`onDidCreate() ${e.fsPath}`)
-        await this.refresh()
-      })
+      watcherPackageJson.onDidChange(
+        this.guard('Refresh', async (e: vscode.Uri) => {
+          log.trace(`onDidChange() ${e.fsPath}`)
+          await this.refresh()
+        })
+      )
+      watcherPackageJson.onDidDelete(
+        this.guard('Refresh', async (e: vscode.Uri) => {
+          log.trace(`onDidDelete() ${e.fsPath}`)
+          await this.refresh()
+        })
+      )
+      watcherPackageJson.onDidCreate(
+        this.guard('Refresh', async (e: vscode.Uri) => {
+          log.trace(`onDidCreate() ${e.fsPath}`)
+          await this.refresh()
+        })
+      )
       this.vscodeContext.subscriptions.push(watcherPackageJson)
 
       this.watcherPackageJson = watcherPackageJson
@@ -302,15 +370,17 @@ export class ExtensionManager implements vscode.Disposable {
 
     log.trace('registerWor kspaceFoldersWatcher()')
     const watcherWorkspaceFolders =
-      vscode.workspace.onDidChangeWorkspaceFolders(async (e) => {
-        log.trace(
-          'onDidChangeWorkspaceFolders() ' +
-            `+${e.added.length.toString()} -${e.removed.length.toString()}`
-        )
+      vscode.workspace.onDidChangeWorkspaceFolders(
+        this.guard('Refresh', async (e: vscode.WorkspaceFoldersChangeEvent) => {
+          log.trace(
+            'onDidChangeWorkspaceFolders() ' +
+              `+${e.added.length.toString()} -${e.removed.length.toString()}`
+          )
 
-        this.registerPackageJsonWatchers()
-        await this.refresh()
-      })
+          this.registerPackageJsonWatchers()
+          await this.refresh()
+        })
+      )
     this.vscodeContext.subscriptions.push(watcherWorkspaceFolders)
   }
 

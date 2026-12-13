@@ -96,162 +96,38 @@ export class Commands implements vscode.Disposable {
 
     const context: vscode.ExtensionContext = manager.vscodeContext
 
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.treeViewRefresh',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.refreshTreeView,
-        this
-      )
-    )
-
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.runNpmScript',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.runNpmScript,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.copyNpmScript',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.copyNpmScript,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.runNpmCommand',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.runNpmCommand,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.copyNpmCommand',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.copyNpmCommand,
-        this
-      )
-    )
-
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.runXpmAction',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.runXpmAction,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.copyXpmAction',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.copyXpmAction,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.runXpmCommand',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.runXpmCommand,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.copyXpmCommand',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.copyXpmCommand,
-        this
-      )
-    )
-
-    // context.subscriptions.push(
-    //   vscode.commands.registerCommand(
-    //     'xpack.selectBuildConfiguration',
-    //     this.selectBuildConfiguration,
-    //     this
-    //   )
-    // )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.addConfiguration',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.addConfiguration,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.addAction',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.addXpmAction,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.removeAction',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.removeAction,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
+    const commands: [string, (item: TreeItem) => Promise<void>][] = [
+      ['xpack.treeViewRefresh', () => this.refreshTreeView()],
+      ['xpack.runNpmScript', (item) => this.runNpmScript(item)],
+      ['xpack.copyNpmScript', (item) => this.copyNpmScript(item)],
+      ['xpack.runNpmCommand', (item) => this.runNpmCommand(item)],
+      ['xpack.copyNpmCommand', (item) => this.copyNpmCommand(item)],
+      ['xpack.runXpmAction', (item) => this.runXpmAction(item)],
+      ['xpack.copyXpmAction', (item) => this.copyXpmAction(item)],
+      ['xpack.runXpmCommand', (item) => this.runXpmCommand(item)],
+      ['xpack.copyXpmCommand', (item) => this.copyXpmCommand(item)],
+      ['xpack.addConfiguration', (item) => this.addConfiguration(item)],
+      ['xpack.addAction', (item) => this.addXpmAction(item)],
+      ['xpack.removeAction', (item) => this.removeAction(item)],
+      [
         'xpack.duplicateConfiguration',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.duplicateConfiguration,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.removeConfiguration',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.removeConfiguration,
-        this
-      )
-    )
+        (item) => this.duplicateConfiguration(item),
+      ],
+      ['xpack.removeConfiguration', (item) => this.removeConfiguration(item)],
+      ['xpack.createProjectEmpty', () => this.createProjectEmpty()],
+      ['xpack.createProjectHelloQuick', () => this.createProjectHelloQuick()],
+      ['xpack.createProjectHello', () => this.createProjectHello()],
+      ['xpack.createProjectHelloQemu', () => this.createProjectHelloQemu()],
+    ]
 
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.createProjectEmpty',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.createProjectEmpty,
-        this
+    for (const [id, handler] of commands) {
+      context.subscriptions.push(
+        vscode.commands.registerCommand(
+          id,
+          manager.guard(`Command ${id}`, handler)
+        )
       )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.createProjectHelloQuick',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.createProjectHelloQuick,
-        this
-      )
-    )
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.createProjectHello',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.createProjectHello,
-        this
-      )
-    )
-
-    context.subscriptions.push(
-      vscode.commands.registerCommand(
-        'xpack.createProjectHelloQemu',
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        this.createProjectHelloQemu,
-        this
-      )
-    )
+    }
   }
 
   // --------------------------------------------------------------------------
