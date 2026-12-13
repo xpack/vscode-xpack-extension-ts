@@ -106,7 +106,6 @@
     "ms-vscode.cpptools"
   ],
   "activationEvents": [
-    "onLanguage:json",
     "workspaceContains:**/package.json"
   ],
   "contributes": {

@@ -73,9 +73,7 @@ export async function activate(
   })
   _manager = manager
 
-  if (manager.hasLocalWorkspace()) {
-    await manager.updateConfigurationNpmExclude()
-  } else {
+  if (!manager.hasLocalWorkspace()) {
     log.info('"ilg-vscode.xpack" requires local workspaces')
   }
 

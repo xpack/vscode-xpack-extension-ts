@@ -55,6 +55,9 @@ export class ExtensionManager implements vscode.Disposable {
   /** Completes when the models queued for publication are published. */
   #publicationQueue: Promise<void> = Promise.resolve()
 
+  /** Whether `npm.exclude` was already considered in this session. */
+  #isNpmExcludeChecked = false
+
   /** The pending refresh requested by the `package.json` events. */
   #refreshTimer: NodeJS.Timeout | undefined
 
@@ -255,6 +258,13 @@ export class ExtensionManager implements vscode.Disposable {
     // If no one requested this token cancellation, it is the winner.
     this.data = data
 
+    // Change the settings only for xpm projects, and only once, so that
+    // an entry removed by the user is not added again at each refresh.
+    if (data.hasXpmPackage && !this.#isNpmExcludeChecked) {
+      this.#isNpmExcludeChecked = true
+      await this.updateConfigurationNpmExclude()
+    }
+
     // Use loop, not async Promise.all(), to preserve the order.
     for (const func of this.callbacksRefresh) {
       try {
@@ -280,7 +290,7 @@ export class ExtensionManager implements vscode.Disposable {
 
   /**
    * Add the xpacks folders to `npm.exclude`, if the automatic update is
-   * enabled.
+   * enabled and the workspace has an xpm package.
    *
    * @remarks
    * The setting belongs to the built-in npm extension; if that is
@@ -294,6 +304,7 @@ export class ExtensionManager implements vscode.Disposable {
     const log = this.log
 
     if (
+      !this.data.hasXpmPackage ||
       !vscode.workspace
         .getConfiguration('xpack')
         .get<boolean>('autoUpdateNpmExclude', true)

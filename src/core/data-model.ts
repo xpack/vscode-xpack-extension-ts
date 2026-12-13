@@ -76,6 +76,9 @@ export class DataModel {
   cancellation: vscode.CancellationTokenSource =
     new vscode.CancellationTokenSource()
 
+  /** Whether the search found at least one xpm package. */
+  hasXpmPackage = false
+
   // --------------------------------------------------------------------------
   // Constructor.
 
@@ -301,6 +304,11 @@ export class DataModel {
     })
 
     if (xpmPackage.isNpmPackage()) {
+      // Recorded even if the package has nothing to list.
+      if (xpmPackage.isXpmPackage()) {
+        this.hasXpmPackage = true
+      }
+
       if (
         xpmPackage.hasNpmScripts() ||
         (xpmPackage.isXpmPackage() && xpmPackage.hasXpmActions())
