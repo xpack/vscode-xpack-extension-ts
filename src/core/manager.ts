@@ -300,6 +300,10 @@ export class ExtensionManager implements vscode.Disposable {
    * enabled and the workspace has an xpm package.
    *
    * @remarks
+   * Only the workspace settings are written, never those of the user.
+   * The new value includes the entries in effect, since a workspace
+   * value replaces the user value.
+   *
    * The setting belongs to the built-in npm extension; if that is
    * disabled, it cannot be written. Failures are only logged, since
    * they must not stop the activation.
@@ -328,8 +332,6 @@ export class ExtensionManager implements vscode.Disposable {
       log.debug('npm.exclude not available, not updated')
       return
     }
-    const isGlobal = inspectedValue.workspaceValue === undefined
-
     const oldValue: string | string[] | undefined = npm.get('exclude')
     log.trace(oldValue)
 
@@ -346,7 +348,11 @@ export class ExtensionManager implements vscode.Disposable {
     const newArray = [...oldArray, newValue]
     if (!alreadyIn) {
       try {
-        await npm.update('exclude', newArray, isGlobal)
+        await npm.update(
+          'exclude',
+          newArray,
+          vscode.ConfigurationTarget.Workspace
+        )
         log.info(`npm.exclude=${newArray.join()}`)
       } catch (err) {
         log.warn(`npm.exclude not updated, ${(err as Error).message}`)
