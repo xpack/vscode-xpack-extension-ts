@@ -450,7 +450,7 @@ export class ExtensionManager implements vscode.Disposable {
   registerWorkspaceFoldersWatcher(): void {
     const log = this.log
 
-    log.trace('registerWor kspaceFoldersWatcher()')
+    log.trace('registerWorkspaceFoldersWatcher()')
     const watcherWorkspaceFolders =
       vscode.workspace.onDidChangeWorkspaceFolders(
         this.guard('Refresh', async (e: vscode.WorkspaceFoldersChangeEvent) => {

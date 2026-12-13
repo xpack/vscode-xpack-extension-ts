@@ -112,7 +112,7 @@ export async function activate(
  *
  * @description
  * VS Code calls this function, usually when shutting down, but also
- * when the extension in disabled or uninstalled.
+ * when the extension is disabled or uninstalled.
  */
 export function deactivate(): void {
   // Undefined if the activation failed before creating it.

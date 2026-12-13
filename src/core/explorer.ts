@@ -720,7 +720,7 @@ export class XpackTreeDataProvider
     // Basically replicate the data model tree created by the manager.
 
     if (this.manager.data.workspaceFolders.length > 1) {
-      // If multiple workspace folders, the tree has aditional levels.
+      // If multiple workspace folders, the tree has additional levels.
       const tree: TreeItemWorkspaceFolder[] = []
       this.manager.data.workspaceFolders.forEach((dataNodeWorkspaceFolder) => {
         const treeItemWorkspaceFolder = new TreeItemWorkspaceFolder(
