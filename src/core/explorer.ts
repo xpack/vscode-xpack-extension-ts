@@ -737,24 +737,9 @@ export class XpackTreeDataProvider
       return tree
     } else {
       // If a single workspace folder, the tree lists only packages.
-      const tree: TreeItemPackage[] = []
-      this.manager.data.packages.forEach((dataNodePackage) => {
-        const treeItemPackage = new TreeItemPackage(dataNodePackage)
-        tree.push(treeItemPackage)
-
-        this._addNpmScripts(dataNodePackage.npmScripts, treeItemPackage)
-        this._addNpmCommands(dataNodePackage.npmCommands, treeItemPackage)
-
-        this._addXpmActions(dataNodePackage.xpmActions, treeItemPackage)
-        this._addXpmCommands(dataNodePackage.xpmCommands, treeItemPackage)
-
-        this._addConfigurations(
-          dataNodePackage.xpmConfigurations,
-          treeItemPackage
-        )
-        this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
-        this._addProblems(dataNodePackage, treeItemPackage)
-      })
+      const tree = this.manager.data.packages.map((dataNodePackage) =>
+        this._createPackageItem(dataNodePackage)
+      )
 
       log.trace('items tree created with', tree.length, 'packages')
       return [
@@ -771,22 +756,32 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemWorkspaceFolder
   ): void {
     dataNodePackages.forEach((dataNodePackage) => {
-      const treeItemPackage = new TreeItemPackage(dataNodePackage)
-      parentTreeItem.addPackage(treeItemPackage)
-
-      this._addNpmScripts(dataNodePackage.npmScripts, treeItemPackage)
-      this._addNpmCommands(dataNodePackage.npmCommands, treeItemPackage)
-
-      this._addXpmActions(dataNodePackage.xpmActions, treeItemPackage)
-      this._addXpmCommands(dataNodePackage.xpmCommands, treeItemPackage)
-
-      this._addConfigurations(
-        dataNodePackage.xpmConfigurations,
-        treeItemPackage
-      )
-      this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
-      this._addProblems(dataNodePackage, treeItemPackage)
+      parentTreeItem.addPackage(this._createPackageItem(dataNodePackage))
     })
+  }
+
+  /**
+   * Create the item of a package, with all its children.
+   *
+   * @param dataNodePackage - The package.
+   * @returns The new item.
+   */
+  private _createPackageItem(
+    dataNodePackage: DataNodePackage
+  ): TreeItemPackage {
+    const treeItemPackage = new TreeItemPackage(dataNodePackage)
+
+    this._addNpmScripts(dataNodePackage.npmScripts, treeItemPackage)
+    this._addNpmCommands(dataNodePackage.npmCommands, treeItemPackage)
+
+    this._addXpmActions(dataNodePackage.xpmActions, treeItemPackage)
+    this._addXpmCommands(dataNodePackage.xpmCommands, treeItemPackage)
+
+    this._addConfigurations(dataNodePackage.xpmConfigurations, treeItemPackage)
+    this._addInvalidConfigurations(dataNodePackage, treeItemPackage)
+    this._addProblems(dataNodePackage, treeItemPackage)
+
+    return treeItemPackage
   }
 
   /**

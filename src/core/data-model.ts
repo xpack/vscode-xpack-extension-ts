@@ -757,45 +757,14 @@ export class DataModel {
     configurationName: string
     dataNodePackage: DataNodePackage
   }): vscode.Task {
-    const taskDefinition: XpackTaskDefinition = {
-      type: 'xPack',
-      xpmCommand: command,
-    }
-
-    const relativePath = dataNodePackage.folderRelativePath
-    const folderPath = dataNodePackage.folderPath
-
-    if (configurationName !== '') {
-      taskDefinition.buildConfigurationName = configurationName
-    }
-
-    if (relativePath !== '') {
-      taskDefinition.packageFolderRelativePath = relativePath
-    }
-
-    const taskCommandArguments = commandArguments
-    let taskLabel = `${command} install`
-    if (configurationName !== '') {
-      taskLabel += ` ${configurationName}`
-      taskCommandArguments.push('--config', configurationName)
-    }
-
-    if (relativePath !== '') {
-      taskLabel += ` (${relativePath})`
-    }
-    this.log.trace(taskDefinition)
-
-    const task = utils.createTask({
+    return this.#createPackageTask({
       programName: command,
-      commandArguments: taskCommandArguments,
-      scope: dataNodePackage.parent.workspaceFolder,
-      folderPath,
-      taskLabel,
-      taskDefinition,
-      log: this.log,
+      commandArguments,
+      taskDefinition: { type: 'xPack', xpmCommand: command },
+      label: `${command} install`,
+      configurationName,
+      dataNodePackage,
     })
-
-    return task
   }
 
   createTaskForScript({
@@ -805,35 +774,13 @@ export class DataModel {
     scriptName: string
     dataNodePackage: DataNodePackage
   }): vscode.Task {
-    const taskDefinition: XpackTaskDefinition = {
-      type: 'xPack',
-      scriptName,
-    }
-
-    const relativePath = dataNodePackage.folderRelativePath
-    const folderPath = dataNodePackage.folderPath
-
-    if (relativePath !== '') {
-      taskDefinition.packageFolderRelativePath = relativePath
-    }
-
-    const commandArguments = ['run', scriptName]
-    let taskLabel = scriptName
-    if (relativePath !== '') {
-      taskLabel += ` (${relativePath})`
-    }
-
-    const task = utils.createTask({
+    return this.#createPackageTask({
       programName: 'npm',
-      commandArguments,
-      scope: dataNodePackage.parent.workspaceFolder,
-      folderPath,
-      taskLabel,
-      taskDefinition,
-      log: this.log,
+      commandArguments: ['run', scriptName],
+      taskDefinition: { type: 'xPack', scriptName },
+      label: scriptName,
+      dataNodePackage,
     })
-
-    return task
   }
 
   createTaskForAction({
@@ -845,43 +792,69 @@ export class DataModel {
     configurationName: string
     dataNodePackage: DataNodePackage
   }): vscode.Task {
-    const taskDefinition: XpackTaskDefinition = {
-      type: 'xPack',
-      actionName,
-    }
+    return this.#createPackageTask({
+      programName: 'xpm',
+      commandArguments: ['run', actionName],
+      taskDefinition: { type: 'xPack', actionName },
+      label: actionName,
+      configurationName,
+      dataNodePackage,
+    })
+  }
 
+  /**
+   * Create the task that runs a program for a package.
+   *
+   * @param params - The parameters.
+   * @param params.programName - The program, `npm` or `xpm`.
+   * @param params.commandArguments - The arguments, without those that
+   * select the build configuration.
+   * @param params.taskDefinition - The definition, without the build
+   * configuration and the folder of the package.
+   * @param params.label - The label, without the same two.
+   * @param params.configurationName - The build configuration, or an
+   * empty string for the package itself.
+   * @param params.dataNodePackage - The package.
+   * @returns The task.
+   */
+  #createPackageTask({
+    programName,
+    commandArguments,
+    taskDefinition,
+    label,
+    configurationName = '',
+    dataNodePackage,
+  }: {
+    programName: string
+    commandArguments: string[]
+    taskDefinition: XpackTaskDefinition
+    label: string
+    configurationName?: string
+    dataNodePackage: DataNodePackage
+  }): vscode.Task {
     const relativePath = dataNodePackage.folderRelativePath
-    const folderPath = dataNodePackage.folderPath
+    let taskLabel = label
 
     if (configurationName !== '') {
       taskDefinition.buildConfigurationName = configurationName
+      commandArguments.push('--config', configurationName)
+      taskLabel += ` ${configurationName}`
     }
 
     if (relativePath !== '') {
       taskDefinition.packageFolderRelativePath = relativePath
-    }
-
-    const commandArguments = ['run', actionName]
-    let taskLabel = actionName
-    if (configurationName !== '') {
-      taskLabel += ` ${configurationName}`
-      commandArguments.push('--config', configurationName)
-    }
-    if (relativePath !== '') {
       taskLabel += ` (${relativePath})`
     }
 
-    const task = utils.createTask({
-      programName: 'xpm',
+    return utils.createTask({
+      programName,
       commandArguments,
       scope: dataNodePackage.parent.workspaceFolder,
-      folderPath,
+      folderPath: dataNodePackage.folderPath,
       taskLabel,
       taskDefinition,
       log: this.log,
     })
-
-    return task
   }
 }
 
