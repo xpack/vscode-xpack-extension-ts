@@ -1,0 +1,92 @@
+{
+  "name": "@my-scope/sample",
+  "version": "0.1.0",
+  "description": "A source code Hello World application",
+  "main": "",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ilg-ul/sample.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ilg-ul/sample/issues/"
+  },
+  "homepage": "https://github.com/ilg-ul/sample/",
+  "keywords": [
+    "xpack"
+  ],
+  "author": {
+    "name": "Liviu Ionescu",
+    "email": "ilg@livius.net",
+    "url": "https://github.com/ilg-ul/"
+  },
+  "license": "MIT",
+  "config": {},
+  "engines": {
+    "node": " >=18.0.0"
+  },
+  "dependencies": {},
+  "bundledDependencies": [],
+  "devDependencies": {},
+  "xpack": {
+    "minimumXpmRequired": "0.19.4",
+    "dependencies": {},
+    "devDependencies": {
+      "@xpack-dev-tools/clang": "18.1.8-2.1",
+      "@xpack-dev-tools/cmake": "3.28.6-1.1",
+      "@xpack-dev-tools/ninja-build": "1.11.1-3.1"
+    },
+    "properties": {
+      "buildFolderRelativePath": "{{ 'build' | path_join: configuration.name | to_filename | downcase }}",
+      "toolchainFileName": "clang.cmake",
+      "commandPrepare": "cmake -S . -B {{ properties.buildFolderRelativePath }} -G Ninja {% if os.platform == 'win32' %}-D CMAKE_MAKE_PROGRAM=ninja.cmd{% endif %} -D CMAKE_BUILD_TYPE={{ properties.buildType }} -D CMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "commandPrepareWithToolchain": "{{ properties.commandPrepare }} -D CMAKE_TOOLCHAIN_FILE=cmake/toolchains/{{ properties.toolchainFileName }}",
+      "commandReconfigure": "{{ properties.commandPrepare }}",
+      "commandBuild": "cmake --build {{ properties.buildFolderRelativePath }} --verbose",
+      "commandClean": "cmake --build {{ properties.buildFolderRelativePath }} --target clean",
+      "commandExecuteHello": "{{ properties.buildFolderRelativePath }}{{ path.sep }}hello-world"
+    },
+    "actions": {
+      "test-debug": [
+        "xpm run prepare --config debug",
+        "xpm run build --config debug",
+        "xpm run execute --config debug"
+      ],
+      "test-release": [
+        "xpm run prepare --config release",
+        "xpm run build --config release",
+        "xpm run execute --config release"
+      ],
+      "test-all": [
+        "xpm run test-debug",
+        "xpm run test-release"
+      ]
+    },
+    "buildConfigurations": {
+      "debug": {
+        "properties": {
+          "buildType": "Debug"
+        },
+        "actions": {
+          "prepare": "{{ properties.commandPrepareWithToolchain }}",
+          "build": [
+            "{{ properties.commandReconfigure }}",
+            "{{ properties.commandBuild }}"
+          ],
+          "clean": "{{ properties.commandClean }}",
+          "run": "{{ properties.commandExecuteHello }}"
+        }
+      },
+      "release": {
+        "inherit": [
+          "debug"
+        ],
+        "properties": {
+          "buildType": "Release"
+        }
+      }
+    }
+  }
+}
