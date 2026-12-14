@@ -51,6 +51,12 @@ import * as utils from '../functions/utils.js'
 
 // ----------------------------------------------------------------------------
 
+/**
+ * With more build configurations than this, the active one also has an
+ * entry at the top of the tree, unless the user decides otherwise.
+ */
+const fewConfigurationsLimit = 4
+
 type ActionsTree = (
   | TreeItemActiveConfiguration
   | TreeItemWorkspaceFolder
@@ -120,9 +126,15 @@ export class Explorer implements vscode.Disposable {
 
     const reveal = manager.guard('Reveal', () => this._revealActive())
     manager.vscodeContext.subscriptions.push(
-      manager.onDidChangeActiveConfiguration((isChosen) => {
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration('xpack.showActiveConfigurationAtTop')) {
+          this._treeDataProvider.refresh()
+        }
+      }),
+      manager.onDidChangeActiveConfiguration((source) => {
         this._treeDataProvider.refresh()
-        if (isChosen) {
+        // Not scrolled after a choice in the tree, the user is working in it.
+        if (source === 'list') {
           this._isRevealPending = true
           void reveal()
         }
@@ -824,13 +836,14 @@ export class XpackTreeDataProvider
    * Create the entry of the active build configuration.
    *
    * @param tree - The rest of the tree.
-   * @returns The new item, or `undefined` if no configuration is active.
+   * @returns The new item, or `undefined` if no configuration is active, or
+   * the entry is not wanted.
    */
   private _createActiveEntry(
     tree: ActionsTree
   ): TreeItemActiveConfiguration | undefined {
     const dataNode = this.manager.activeConfiguration
-    if (dataNode === undefined) {
+    if (dataNode === undefined || !this._isActiveEntryWanted()) {
       return undefined
     }
 
@@ -849,6 +862,22 @@ export class XpackTreeDataProvider
     this._addXpmCommands(dataNode.xpmCommands, entry)
 
     return entry
+  }
+
+  /**
+   * Check the `xpack.showActiveConfigurationAtTop` setting.
+   *
+   * @returns With `auto`, `true` if there are many build configurations.
+   */
+  private _isActiveEntryWanted(): boolean {
+    const value = vscode.workspace
+      .getConfiguration('xpack')
+      .get<string>('showActiveConfigurationAtTop', 'auto')
+    if (value === 'auto') {
+      const { length } = this.manager.data.xpmConfigurations
+      return length > fewConfigurationsLimit
+    }
+    return value === 'always'
   }
 
   /**

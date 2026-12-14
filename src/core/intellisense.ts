@@ -40,7 +40,7 @@ import { Logger } from '@xpack/logger'
 
 import * as utils from '../functions/utils.js'
 import { ExtensionManager } from './manager.js'
-import { DataNodeWorkspaceFolder } from './data-model.js'
+import { DataNodeConfiguration, DataNodeWorkspaceFolder } from './data-model.js'
 
 // ----------------------------------------------------------------------------
 
@@ -91,6 +91,9 @@ export class IntelliSense implements vscode.Disposable {
 
   watcherCompileCommandsJson: vscode.FileSystemWatcher | undefined
 
+  /** The chosen configuration still to be selected in the C/C++ extension. */
+  #pendingSelection: DataNodeConfiguration | undefined
+
   // --------------------------------------------------------------------------
   // Constructor.
 
@@ -108,6 +111,22 @@ export class IntelliSense implements vscode.Disposable {
 
     this._configProvider = new XpackCppConfigurationProvider(manager)
     context.subscriptions.push(this._configProvider)
+
+    // A choice made by the user applies to IntelliSense too.
+    const select = manager.guard('Selecting the C/C++ configuration', () =>
+      this.#selectCppConfiguration()
+    )
+    context.subscriptions.push(
+      manager.onDidChangeActiveConfiguration((source) => {
+        if (source !== 'refresh') {
+          this.#pendingSelection = manager.activeConfiguration
+          void select()
+        }
+      }),
+      vscode.window.onDidChangeActiveTextEditor(() => {
+        void select()
+      })
+    )
 
     // The C/C++ extension may be installed or enabled at any time.
     context.subscriptions.push(
@@ -167,6 +186,61 @@ export class IntelliSense implements vscode.Disposable {
         await this.updateWorkspaceFolderCCppProperties(dataNodeWorkspaceFolder)
       })
     )
+  }
+
+  /**
+   * Select, in the C/C++ extension, the configuration chosen by the user.
+   *
+   * @remarks
+   * The command applies to the workspace folder of the active editor;
+   * with several folders, the selection waits for an editor of the folder
+   * of the configuration. A name which the C/C++ extension does not know is
+   * ignored by it.
+   *
+   * @returns A promise that resolves when the command ends.
+   */
+  async #selectCppConfiguration(): Promise<void> {
+    const configuration = this.#pendingSelection
+    if (configuration === undefined) {
+      return
+    }
+
+    const { workspaceFolder } = configuration.package.parent
+    if (!this.isCppPropertiesUpdateEnabled(workspaceFolder)) {
+      this.#pendingSelection = undefined
+      return
+    }
+
+    if (this.manager.data.workspaceFolders.length > 1) {
+      const uri = vscode.window.activeTextEditor?.document.uri
+      const editorFolder =
+        uri === undefined ? undefined : vscode.workspace.getWorkspaceFolder(uri)
+      if (editorFolder?.uri.fsPath !== workspaceFolder.uri.fsPath) {
+        return
+      }
+    }
+    this.#pendingSelection = undefined
+
+    const name = this.cppConfigurationName(
+      configuration.package.name,
+      configuration.name
+    )
+    this.log.trace(`c/c++ configuration selected: ${name}`)
+    // With a name as argument, no list is shown.
+    await vscode.commands.executeCommand('C_Cpp.ConfigurationSelect', name)
+  }
+
+  /**
+   * The name of a build configuration in `c_cpp_properties.json`.
+   *
+   * @param packageName - The sub-folder of the package; may be empty.
+   * @param configurationName - The name of the build configuration.
+   * @returns The name, prefixed with the sub-folder, if any.
+   */
+  cppConfigurationName(packageName: string, configurationName: string): string {
+    return packageName !== ''
+      ? `${packageName}/${configurationName}`
+      : configurationName
   }
 
   /**
@@ -337,11 +411,10 @@ export class IntelliSense implements vscode.Disposable {
     for (const childDataNodePackage of dataNodeWorkspaceFolder.packages) {
       // eslint-disable-next-line max-len
       for (const dataNodeConfiguration of childDataNodePackage.xpmConfigurations) {
-        const globalConfigurationName =
-          childDataNodePackage.name !== ''
-            ? // For sub-folders, prefix the configuration name.
-              childDataNodePackage.name + '/' + dataNodeConfiguration.name
-            : dataNodeConfiguration.name
+        const globalConfigurationName = this.cppConfigurationName(
+          childDataNodePackage.name,
+          dataNodeConfiguration.name
+        )
 
         log.trace(`c/c++ configuration name: ${globalConfigurationName}`)
 

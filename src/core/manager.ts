@@ -29,7 +29,11 @@ import * as utils from '../functions/utils.js'
 
 import { DataModel, DataNodeConfiguration } from './data-model.js'
 
-import { AsyncVoidFunction, LogLevelKey } from './definitions.js'
+import {
+  ActiveConfigurationSource,
+  AsyncVoidFunction,
+  LogLevelKey,
+} from './definitions.js'
 
 // ----------------------------------------------------------------------------
 
@@ -72,11 +76,12 @@ export class ExtensionManager implements vscode.Disposable {
   /** The build configuration of the status bar buttons. */
   #activeConfiguration: DataNodeConfiguration | undefined
 
-  readonly #activeConfigurationEmitter = new vscode.EventEmitter<boolean>()
+  readonly #activeConfigurationEmitter =
+    new vscode.EventEmitter<ActiveConfigurationSource>()
 
   /**
    * Occurs when another build configuration becomes active, or when the
-   * user chooses one; the value tells whether the user did.
+   * user chooses one; the value tells which of these happened.
    */
   readonly onDidChangeActiveConfiguration =
     this.#activeConfigurationEmitter.event
@@ -379,15 +384,15 @@ export class ExtensionManager implements vscode.Disposable {
    * that show it.
    *
    * @param configuration - The active one, or `undefined` if there is none.
-   * @param isChosen - Whether the user has just chosen it.
+   * @param source - Why it is set.
    */
   setActiveConfiguration(
     configuration: DataNodeConfiguration | undefined,
-    isChosen = false
+    source: ActiveConfigurationSource = 'refresh'
   ): void {
-    if (isChosen || configuration !== this.#activeConfiguration) {
+    if (source !== 'refresh' || configuration !== this.#activeConfiguration) {
       this.#activeConfiguration = configuration
-      this.#activeConfigurationEmitter.fire(isChosen)
+      this.#activeConfigurationEmitter.fire(source)
     }
   }
 

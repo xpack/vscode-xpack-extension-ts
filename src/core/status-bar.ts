@@ -27,7 +27,7 @@ import { Logger } from '@xpack/logger'
 import { ExtensionManager } from './manager.js'
 import { DataNodeConfiguration } from './data-model.js'
 import { TreeItemConfiguration } from './explorer.js'
-import { buildActionName } from './definitions.js'
+import { ActiveConfigurationSource, buildActionName } from './definitions.js'
 
 // ----------------------------------------------------------------------------
 
@@ -183,15 +183,15 @@ export class StatusBar implements vscode.Disposable {
    * Show the active build configuration and the buttons of the actions that
    * it has; if no configuration can be listed, hide all items.
    *
-   * @param isChosen - Whether the user has just chosen the configuration.
+   * @param source - Why the configuration is shown.
    */
-  refresh(isChosen = false): void {
+  refresh(source: ActiveConfigurationSource = 'refresh'): void {
     const log = this.log
 
     log.trace('StatusBar.refresh()')
 
     const active = this._findActive(this._findBuildable())
-    this.manager.setActiveConfiguration(active?.dataNode, isChosen)
+    this.manager.setActiveConfiguration(active?.dataNode, source)
 
     if (active === undefined) {
       this._configurationItem.hide()
@@ -239,7 +239,7 @@ export class StatusBar implements vscode.Disposable {
     }
 
     await this.manager.vscodeContext.workspaceState.update(stateKey, pick.id)
-    this.refresh(true)
+    this.refresh('list')
   }
 
   /**
@@ -257,8 +257,7 @@ export class StatusBar implements vscode.Disposable {
     }
 
     await this.manager.vscodeContext.workspaceState.update(stateKey, chosen.id)
-    // The tree is not scrolled, the user is working in it.
-    this.refresh()
+    this.refresh('tree')
   }
 
   /**

@@ -374,6 +374,22 @@
           "markdownDescription": "%configuration.updateCppProperties%",
           "scope": "resource"
         },
+        "xpack.showActiveConfigurationAtTop": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "%configuration.showActiveConfigurationAtTop.auto%",
+            "%configuration.showActiveConfigurationAtTop.always%",
+            "%configuration.showActiveConfigurationAtTop.never%"
+          ],
+          "default": "auto",
+          "scope": "window",
+          "markdownDescription": "%configuration.showActiveConfigurationAtTop%"
+        },
         "xpack.autoUpdateNpmExclude": {
           "type": "boolean",
           "default": true,

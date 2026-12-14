@@ -52,3 +52,11 @@ export const packageJsonFileName = 'package.json'
 export const buildActionName = 'build'
 
 // ----------------------------------------------------------------------------
+
+/**
+ * Why the active build configuration was set: chosen by the user in the
+ * selection list or in the tree view, or found by a refresh.
+ */
+export type ActiveConfigurationSource = 'list' | 'tree' | 'refresh'
+
+// ----------------------------------------------------------------------------
