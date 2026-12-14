@@ -29,8 +29,9 @@ forms part of the [xPack Reproducible Build Framework](https://xpack.github.io/)
 
 It can be installed from the Visual Studio Marketplace as
 [ilg-vscode.xpack](https://marketplace.visualstudio.com/items?itemName=ilg-vscode.xpack).
-The C/C++ extension, on which it depends, is installed automatically;
-`xpm` must be installed separately, as described below.
+The C/C++ extension, used for IntelliSense, is installed together with
+it, where available, and can be disabled or uninstalled; `xpm` must be
+installed separately, as described below.
 
 ## Prerequisites (Node.js/npm)
 
@@ -101,6 +102,7 @@ compilers run by xpm actions are shown in the **Problems** panel.
 | --- | --- | --- |
 | `xpack.maxSearchDepthLevel` | `3` | How many levels of folders are searched for `package.json` files. |
 | `xpack.exclude` | `[]` | Glob patterns of folders whose `package.json` is ignored. |
+| `xpack.intelliSense.updateCppProperties` | `true` | Write `.vscode/c_cpp_properties.json` for the C/C++ extension. |
 | `xpack.autoUpdateNpmExclude` | `true` | Add `**/xpacks/**` to the workspace `npm.exclude` setting. |
 | `xpack.loggingLevel` | `info` | The level of the messages in the Output channel. |
 
@@ -286,6 +288,10 @@ The VS Code C/C++ extension manages multiple configurations
 in the `.vscode/c_cpp_properties.json` file, and the xPack
 extension automatically maps the `package.json` build configurations
 to VS Code configurations.
+
+The file is written only when the C/C++ extension is installed and
+enabled. To manage the file by hand, or to use another language server,
+turn off the `xpack.intelliSense.updateCppProperties` setting.
 
 Configurations added by hand to this file are preserved; the extension
 removes only those that it created, when their build configurations no

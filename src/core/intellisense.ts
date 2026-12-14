@@ -108,6 +108,15 @@ export class IntelliSense implements vscode.Disposable {
 
     this._configProvider = new XpackCppConfigurationProvider(manager)
     context.subscriptions.push(this._configProvider)
+
+    // The C/C++ extension may be installed or enabled at any time.
+    context.subscriptions.push(
+      vscode.extensions.onDidChange(
+        manager.guard('Updating c_cpp_properties.json', async () => {
+          await this.updateCppPropertiesJson()
+        })
+      )
+    )
   }
 
   // --------------------------------------------------------------------------
@@ -161,6 +170,26 @@ export class IntelliSense implements vscode.Disposable {
   }
 
   /**
+   * Check whether the `c_cpp_properties.json` file of a workspace folder
+   * is to be written.
+   *
+   * @param workspaceFolder - The workspace folder.
+   * @returns `true` if the C/C++ extension, which reads the file, is
+   * available, and the `xpack.intelliSense.updateCppProperties` setting
+   * allows it.
+   */
+  isCppPropertiesUpdateEnabled(
+    workspaceFolder: vscode.WorkspaceFolder
+  ): boolean {
+    return (
+      vscode.extensions.getExtension('ms-vscode.cpptools') !== undefined &&
+      vscode.workspace
+        .getConfiguration('xpack', workspaceFolder.uri)
+        .get<boolean>('intelliSense.updateCppProperties', true)
+    )
+  }
+
+  /**
    * Update the `c_cpp_properties.json` file for a workspace folder.
    * - https://code.visualstudio.com/docs/cpp/c-cpp-properties-schema-reference
    *
@@ -186,8 +215,14 @@ export class IntelliSense implements vscode.Disposable {
   ): Promise<void> {
     const log = this.log
 
-    const folderPath = dataNodeWorkspaceFolder.workspaceFolder.uri.fsPath
+    const { workspaceFolder } = dataNodeWorkspaceFolder
+    const folderPath = workspaceFolder.uri.fsPath
     log.trace(folderPath)
+
+    if (!this.isCppPropertiesUpdateEnabled(workspaceFolder)) {
+      log.trace(`${folderPath}: c_cpp_properties.json not updated, disabled`)
+      return
+    }
 
     const vscodeFolderPath: string = path.join(folderPath, '.vscode')
 

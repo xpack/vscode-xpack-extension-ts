@@ -103,7 +103,7 @@
     "theme": "light"
   },
   "qna": "https://xpack.github.io/vscode/support/",
-  "extensionDependencies": [
+  "extensionPack": [
     "ms-vscode.cpptools"
   ],
   "activationEvents": [
@@ -328,6 +328,12 @@
           "markdownDescription": "%configuration.exclude%",
           "scope": "resource"
         },
+        "xpack.intelliSense.updateCppProperties": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%configuration.updateCppProperties%",
+          "scope": "resource"
+        },
         "xpack.autoUpdateNpmExclude": {
           "type": "boolean",
           "default": true,
@@ -349,6 +355,25 @@
         }
       }
     },
+    "problemMatchers": [
+      {
+        "name": "xpack-gcc",
+        "source": "gcc",
+        "owner": "xpack",
+        "fileLocation": [
+          "autoDetect",
+          "${cwd}"
+        ],
+        "pattern": {
+          "regexp": "^(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    ],
     "configuration.none": {
       "id": "xpack",
       "type": "object",

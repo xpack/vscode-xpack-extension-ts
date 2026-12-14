@@ -15,8 +15,8 @@ extension's IntelliSense configuration in sync with the
 `compile_commands.json` files produced by each build configuration.
 
 The extension is published as an ES module (`"type": "module"`), bundled
-by esbuild into a single `dist/extension.js` file. It depends on
-`ms-vscode.cpptools` (declared in `extensionDependencies`).
+by esbuild into a single `dist/extension.js` file. It uses
+`ms-vscode.cpptools` (declared in `extensionPack`, hence optional).
 
 ## Commands
 

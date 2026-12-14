@@ -146,10 +146,10 @@ export function createTask({
 
   const taskPrefix = programName
 
-  // The compilers are run by the xpm actions; `$gcc`, contributed by the
-  // C/C++ extension, sends their messages to the Problems panel.
+  // The compilers are run by the xpm actions; the matcher, contributed in
+  // `package.json`, sends their messages to the Problems panel.
   const problemMatchers =
-    taskDefinition.actionName === undefined ? undefined : '$gcc'
+    taskDefinition.actionName === undefined ? undefined : '$xpack-gcc'
   log.trace('taskDefinition:', taskDefinition)
   log.trace('taskLabel:', taskLabel)
   log.trace('taskPrefix:', taskPrefix)

@@ -487,6 +487,7 @@ export class ExtensionManager implements vscode.Disposable {
           }
           if (
             e.affectsConfiguration('xpack.exclude') ||
+            e.affectsConfiguration('xpack.intelliSense') ||
             e.affectsConfiguration('xpack.maxSearchDepthLevel')
           ) {
             await this.refresh()
