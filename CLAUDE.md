@@ -124,7 +124,10 @@ triggers `manager.refresh()`.
   tree view. `TreeItem*` classes mirror the `DataNode*` classes; the
   `contextValue` of each item (`package`, `configuration`, `npmScript`,
   `xpmAction`, and so on) drives the `view/item/context` menus in
-  `package.json`.
+  `package.json`. The commands of the xpm actions are substituted only
+  when their tooltip is about to be shown, in `resolveTreeItem()`, since
+  the substitution takes most of the time of the evaluation; the scan
+  checks only the type of each action value.
 - [src/core/diagnostics.ts](src/core/diagnostics.ts) — publishes the
   problems collected in `DataModel.problems` (parse errors, sections of
   the wrong type, rejected actions and build configurations) as

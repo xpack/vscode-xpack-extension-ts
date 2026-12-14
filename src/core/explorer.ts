@@ -556,10 +556,17 @@ export class TreeItemNpmCommand extends TreeItemRunnable {
  */
 export class TreeItemXpmAction extends TreeItemRunnable {
   // --------------------------------------------------------------------------
+  // Members.
+
+  /** The node in the data model, which also provides the commands. */
+  declare readonly dataNode: DataNodeXpmAction
+
+  // --------------------------------------------------------------------------
   // Constructor.
 
   /**
-   * Create the item of an xpm action.
+   * Create the item of an xpm action; the tooltip, which shows the
+   * commands, is set by {@link XpackTreeDataProvider.resolveTreeItem}.
    *
    * @param dataNode - The node in the data model.
    * @param parent - The item of the package, or of the build
@@ -571,7 +578,6 @@ export class TreeItemXpmAction extends TreeItemRunnable {
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     // xpm actions have a slightly more complicated icon.
     this.iconPath = new vscode.ThemeIcon('tools')
-    this.tooltip = dataNode.value.join('\n')
     this.contextValue = 'xpmAction'
 
     this.command = openDefinitionCommand(this.packageItem, dataNode.origin)
@@ -1142,6 +1148,36 @@ export class XpackTreeDataProvider
     // const log = this.log
     // log.trace('getTreeItem', element)
     return element
+  }
+
+  /**
+   * Set the tooltip of an xpm action, when it is about to be shown.
+   *
+   * @remarks
+   * VS Code calls this method only for the items whose tooltip is not
+   * set. The commands of the actions are substituted only here, since
+   * the substitution of all of them would delay the tree; an error is
+   * shown in the tooltip, and is reported again when the action is run.
+   *
+   * @param item - The item, as returned by `getTreeItem()`.
+   * @param element - The element of the item.
+   * @returns A promise that resolves with the item.
+   */
+  async resolveTreeItem(
+    item: vscode.TreeItem,
+    element: TreeItem
+  ): Promise<vscode.TreeItem> {
+    if (element instanceof TreeItemXpmAction && item.tooltip === undefined) {
+      try {
+        const commands = await element.dataNode.getCommands()
+        item.tooltip = commands.join('\n')
+      } catch (err) {
+        const message = utils.getErrorMessage(err)
+        this.log.warn(`${element.packageItem.packageJsonPath}: ${message}`)
+        item.tooltip = `Error: ${message}`
+      }
+    }
+    return item
   }
 
   /**

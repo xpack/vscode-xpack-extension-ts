@@ -1,0 +1,14 @@
+{
+  "name": "wrong-substitution",
+  "version": "0.1.0",
+  "xpack": {
+    "properties": {
+      "greeting": "hello"
+    },
+    "actions": {
+      "before": "echo {{ properties.greeting }}",
+      "undefined-property": "echo {{ properties.missing }}",
+      "after": "echo after"
+    }
+  }
+}

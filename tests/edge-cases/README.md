@@ -11,6 +11,7 @@ launch configuration.
 | `wrong-actions` | `xpack.actions` is an array | The npm script is listed, with a problem for `xpack.actions`. |
 | `wrong-configurations` | `xpack.buildConfigurations` is a string | The action is listed, with a problem for `xpack.buildConfigurations`. |
 | `wrong-values` | An action is a number | No xpm actions, with a problem, "xpm actions ignored". |
+| `wrong-substitution` | An action refers to an undefined property | All three actions are listed, with no problem; the tooltip of `undefined-property` shows the error, and running it fails. |
 | `inherited` | Actions inherited from a hidden configuration | `Debug` and `Release` have the inherited actions; `Orphan` is invalid. |
 | `unusual-names` | Empty, spaced, non-ASCII, and quoted configuration names | The empty name is invalid; the others run. |
 | `with space's` | A folder name with a space and an apostrophe | The script and the actions run. |

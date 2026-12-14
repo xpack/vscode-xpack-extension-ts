@@ -566,13 +566,9 @@ export class DataModel {
       }
 
       const action = liquidDataModel.actions.get(actionName)
-      await action.initialise()
+      checkActionValue(action)
 
-      parent.addXpmAction({
-        name: actionName,
-        value: action.commands,
-        origin: action.origin,
-      })
+      parent.addXpmAction({ name: actionName, action })
 
       await this.#yieldIfBusy()
     }
@@ -603,13 +599,9 @@ export class DataModel {
       }
 
       const action = buildConfiguration.actions.get(actionName)
-      await action.initialise()
+      checkActionValue(action)
 
-      parent.addXpmAction({
-        name: actionName,
-        value: action.commands,
-        origin: action.origin,
-      })
+      parent.addXpmAction({ name: actionName, action })
     }
   }
 
@@ -747,6 +739,45 @@ export class DataModel {
         runnable.matchesTaskDefinition(taskDefinition)
     )
   }
+}
+
+// ----------------------------------------------------------------------------
+
+/**
+ * Check the type of the value of an action, which `Action.initialise()`
+ * would check before substituting the commands.
+ *
+ * @remarks
+ * The substitution is delayed until the commands are needed, but a value
+ * of the wrong type, such as a template without `{{ matrix.* }}` in its
+ * name, must still be reported by the scan. The test and the message are
+ * those of `Action._validateJsonAction()` in `@xpack/xpm-lib`, which is
+ * protected.
+ *
+ * @param action - The action.
+ * @throws An error if the value is not a string or an array.
+ */
+function checkActionValue(action: xpmLib.Action): void {
+  const jsonAction: unknown = action.jsonAction
+  if (
+    jsonAction === undefined ||
+    jsonAction === null ||
+    typeof jsonAction === 'string' ||
+    Array.isArray(jsonAction)
+  ) {
+    return
+  }
+
+  let message =
+    `action "${action.name}" must be a string ` + 'or an array of strings'
+  if (
+    typeof jsonAction === 'object' &&
+    'matrix' in jsonAction &&
+    'template' in jsonAction
+  ) {
+    message += '; a template needs {{ matrix.* }} in its name'
+  }
+  throw new Error(message)
 }
 
 // ----------------------------------------------------------------------------
@@ -971,24 +1002,20 @@ export class DataNodePackage extends DataNode {
    *
    * @param params - The parameters.
    * @param params.name - The name of the action.
-   * @param params.value - The commands, with the substitutions performed.
-   * @param params.origin - The JSON path of the definition in
-   * `package.json`.
+   * @param params.action - The action in `@xpack/xpm-lib`, whose commands
+   * are not yet substituted.
    * @returns The new node.
    */
   addXpmAction({
     name,
-    value,
-    origin,
+    action,
   }: {
     name: string
-    value: readonly string[]
-    origin: readonly string[]
+    action: xpmLib.Action
   }): DataNodeXpmAction {
     const dataNodeXpmAction = new DataNodeXpmAction({
       name,
-      value,
-      origin,
+      action,
       parent: this,
       log: this.log,
     })
@@ -1108,24 +1135,20 @@ export class DataNodeConfiguration extends DataNode {
    *
    * @param params - The parameters.
    * @param params.name - The name of the action.
-   * @param params.value - The commands, with the substitutions performed.
-   * @param params.origin - The JSON path of the definition in
-   * `package.json`.
+   * @param params.action - The action in `@xpack/xpm-lib`, whose commands
+   * are not yet substituted.
    * @returns The new node.
    */
   addXpmAction({
     name,
-    value,
-    origin,
+    action,
   }: {
     name: string
-    value: readonly string[]
-    origin: readonly string[]
+    action: xpmLib.Action
   }): DataNodeXpmAction {
     const dataNodeAction = new DataNodeXpmAction({
       name,
-      value,
-      origin,
+      action,
       parent: this,
       log: this.log,
     })
@@ -1347,18 +1370,11 @@ export class DataNodeXpmAction extends DataNodeRunnable {
   // --------------------------------------------------------------------------
   // Members.
 
-  /**
-   * The action value is always normalised to an array of commands,
-   * and has all substitutions performed.
-   */
-  readonly value: readonly string[]
+  /** The action in `@xpack/xpm-lib`. */
+  readonly #action: xpmLib.Action
 
-  /**
-   * The JSON path of the definition in `package.json`. For an inherited
-   * action it is in another build configuration, and for a generated one
-   * it leads to the template.
-   */
-  readonly origin: readonly string[]
+  /** The substitution of the commands, started by the first request. */
+  #commands: Promise<readonly string[]> | undefined
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1368,35 +1384,63 @@ export class DataNodeXpmAction extends DataNodeRunnable {
    *
    * @param params - The parameters.
    * @param params.name - The name of the action.
-   * @param params.value - The commands, with the substitutions performed.
-   * @param params.origin - The JSON path of the definition in
-   * `package.json`.
+   * @param params.action - The action in `@xpack/xpm-lib`, whose commands
+   * are not yet substituted.
    * @param params.parent - The package, or the build configuration.
    * @param params.log - The logger.
    */
   constructor({
     name,
-    value,
-    origin,
+    action,
     parent,
     log,
   }: {
     name: string
-    value: readonly string[]
-    origin: readonly string[]
+    action: xpmLib.Action
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger
   }) {
     super({ name, parent, log })
 
-    this.value = value
-    this.origin = origin
+    this.#action = action
 
     log.trace(`${DataNodeXpmAction.name}(${this.name})`)
   }
 
   // --------------------------------------------------------------------------
+  // Getters & setters.
+
+  /**
+   * The JSON path of the definition in `package.json`. For an inherited
+   * action it is in another build configuration, and for a generated one
+   * it leads to the template.
+   */
+  get origin(): readonly string[] {
+    return this.#action.origin
+  }
+
+  // --------------------------------------------------------------------------
   // Methods.
+
+  /**
+   * Get the commands of the action, normalised to an array, with all the
+   * substitutions performed.
+   *
+   * @remarks
+   * The Liquid substitution takes most of the time of the evaluation of a
+   * package, and only the tooltip needs its result, so it is performed at
+   * the first call; the later calls return the same result.
+   *
+   * @returns A promise that resolves with the commands.
+   * @throws An error if the commands cannot be substituted, for example
+   * because they refer to an undefined property; the later calls throw
+   * the same error.
+   */
+  async getCommands(): Promise<readonly string[]> {
+    const action = this.#action
+    this.#commands ??= action.initialise().then(() => action.commands)
+    return await this.#commands
+  }
 
   /**
    * Describe the task, which runs `xpm run <name>`.
