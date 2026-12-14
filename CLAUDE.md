@@ -2,12 +2,60 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-@.github/copilot-instructions.md
+## General
+
+- Avoid sycophantic behaviour; for all conversation, never soften
+  criticism to protect the person's ego.
+- If something has a flaw, say so directly.
+- When the meaning of a question is uncertain, say so and ask questions
+  rather than guess.
+- When multiple valid answers are possible, say so and ask questions to
+  identify the most appropriate one, rather than assuming a single
+  correct answer.
+- This applies to every response.
+
+## Spoken Messages
+
+Use the macOS `say` program to draw the attention of the user in the
+following cases:
+
+- a question, when more input from the user is required;
+- a request for an action of the user, such as approving a commit or
+  checking a behaviour by hand, even if not phrased as a question;
+- a completion report, when a task requested by the user is finished;
+- a closing sentence that states what comes next or what remains.
+
+First speak a short version of the message, and only then show the full
+text in the chat window (in the text of the reply, or in a question
+dialog), so that the spoken message draws the attention of the user
+before the text appears.
+
+Speak the closing sentence in full, as it is shown, unless it is very
+long; in that case speak a short version of it.
+
+Speak once per reply; if several cases apply, combine them. Do not
+speak the progress messages written while a task is still running.
+
+## Language and Tone
+
+- Use British English spelling and grammar (e.g., "behaviour", "colour",
+  "organise", "analyse", "favour", "initialise", etc.).
+- Maintain a professional and formal tone in all generated content.
+- Avoid colloquialisms, slang, or informal expressions.
+- Avoid humour, jokes, or casual remarks.
+- Use clear, precise, and professional language appropriate for
+  technical documentation.
+- Avoid contractions (e.g., use "do not" instead of "don't").
+- Use the Oxford comma in lists for clarity.
+- Maintain consistency in terminology throughout the codebase.
+- Prefer "folder" to "directory".
 
 ## Project Overview
 
 The **xPack C/C++ Managed Build Tools** Visual Studio Code extension
-(`ilg-vscode.xpack` on the Marketplace), written in TypeScript. It
+(`ilg-vscode.xpack` on the Marketplace), written in TypeScript, is for
+managing and building C/C++ projects with CMake, Meson, and other tools,
+utilising the xPack tools. It
 discovers xPack/npm packages (`package.json` files) in the workspace,
 presents their npm scripts and xpm actions/build configurations in an
 Explorer tree view, runs them as VS Code tasks, and keeps the C/C++
@@ -44,6 +92,9 @@ will not work elsewhere.
 Always run `npm run compile` and `npm run lint` after changes; the lint
 configuration is `strictTypeChecked` plus `stylisticTypeChecked`, so
 type-level issues are reported as lint errors.
+
+Avoid running `find /` commands that search the entire filesystem, as
+they always time out.
 
 ## Architecture
 
@@ -86,8 +137,8 @@ triggers `manager.refresh()`.
   `contributes.taskDefinitions` in `package.json`.
 - [src/core/intellisense.ts](src/core/intellisense.ts) — writes
   `.vscode/c_cpp_properties.json` for each workspace folder that has
-  build configurations, with one configuration per xpm build configuration pointing at its
-  `compile_commands.json`, and watches those files. The
+  build configurations, with one configuration per xpm build
+  configuration pointing at its `compile_commands.json`, and watches those files. The
   `XpackCppConfigurationProvider` (custom configuration provider via
   `vscode-cpptools`) exists but its registration (`_register()`) is
   currently disabled.
@@ -103,6 +154,12 @@ triggers `manager.refresh()`.
 
 ### Conventions
 
+- Follow the existing TypeScript code style, defined in
+  `config/.prettierrc.json`, and use consistent formatting and naming
+  conventions.
+- Add comprehensive documentation comments accepted by TSDoc; document
+  all classes, methods, properties, parameters, and return types.
+- Place new source files in the appropriate `src` folder.
 - Feature classes implement `vscode.Disposable`, are created through a
   static `register(manager)` factory, and push themselves onto
   `manager.vscodeContext.subscriptions`. Their `dispose()` methods do
@@ -113,7 +170,8 @@ triggers `manager.refresh()`.
   `manager.reportError()`.
 - Relative imports use the `.js` extension (ESM resolution).
 - Logging goes through the shared `Logger` (`manager.log`); the level is
-  taken from the `xpack.loggingLevel` setting at activation.
+  taken from the `xpack.loggingLevel` setting, at activation and when
+  the setting changes.
 - User-visible strings for contributions live in `package.nls.json` and
   are referenced as `%key%` from `package.json`.
 - `contributes` in `package.json` (commands, menus, settings, task
@@ -148,6 +206,24 @@ triggers `manager.refresh()`.
 - `.github/skills/` — project skills: `code-review` (a change),
   `design-review` (the whole extension), `consistency-check`,
   `create-github-issue`, `github-commit`.
+
+## Code Review
+
+- When asked for a code review, perform a thorough and uncompromising
+  review of the codebase.
+- Follow the `code-review` skill in `.github/skills/code-review/` for a
+  change (uncommitted changes, commits, or a path).
+- Follow the `design-review` skill in `.github/skills/design-review/` for
+  a review of the design of the whole extension.
+
+## Version Control
+
+- Use descriptive commit messages that clearly explain the purpose of the
+  changes.
+- Follow the `github-commit` skill for the message format; require user
+  approval before each commit.
+- Use the `create-github-issue` skill to open issues, and the
+  `consistency-check` skill for consistency checks.
 
 ## Branches
 
