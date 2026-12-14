@@ -192,10 +192,39 @@
         "command": "xpack.copyXpmCommand",
         "title": "%command.copyXpmCommand%",
         "icon": "$(run)"
+      },
+      {
+        "command": "xpack.selectBuildConfiguration",
+        "title": "%command.selectBuildConfiguration%",
+        "category": "xPack"
+      },
+      {
+        "command": "xpack.buildActiveConfiguration",
+        "title": "%command.buildActiveConfiguration%",
+        "category": "xPack"
+      },
+      {
+        "command": "xpack.cleanActiveConfiguration",
+        "title": "%command.cleanActiveConfiguration%",
+        "category": "xPack"
+      },
+      {
+        "command": "xpack.testActiveConfiguration",
+        "title": "%command.testActiveConfiguration%",
+        "category": "xPack"
+      },
+      {
+        "command": "xpack.setActiveConfiguration",
+        "title": "%command.setActiveConfiguration%",
+        "icon": "$(check)"
       }
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "xpack.setActiveConfiguration",
+          "when": "false"
+        },
         {
           "command": "xpack.runNpmScript",
           "when": "false"
@@ -242,6 +271,16 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "xpack.setActiveConfiguration",
+          "when": "view == xPackActions && viewItem == buildableConfiguration",
+          "group": "inline"
+        },
+        {
+          "command": "xpack.setActiveConfiguration",
+          "when": "view == xPackActions && viewItem == buildableConfiguration",
+          "group": "navigation"
+        },
         {
           "command": "xpack.runNpmScript",
           "when": "view == xPackActions && viewItem == npmScript",

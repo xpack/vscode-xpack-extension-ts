@@ -312,6 +312,26 @@ prefixed with the sub-folder path.
 
 Select the configuration to be used by IntelliSense in the status bar.
 
+## The Active Build Configuration
+
+For quick builds, the status bar shows the active build configuration,
+followed by the `Build`, `Clean`, and `Test` buttons, which run its
+`build`, `clean`, and `test` actions; a button is shown only if the
+configuration has the corresponding action. Click the name of the
+configuration to select another one, or use the check mark button of a
+configuration in the xPack tree view; the choice is remembered for the
+workspace. The xPack tree view shows the active configuration, with its
+actions, in an entry at the top, and marks it in the list. The same
+operations are available as the `xPack: Select Active Build
+Configuration`, `xPack: Build Active Configuration`, `xPack: Clean
+Active Configuration`, and `xPack: Test Active Configuration` commands,
+to which keyboard shortcuts can be assigned.
+
+Only the configurations with a `build` action are listed; if there are
+none, nothing is shown.
+
+This selection is independent of the one made for IntelliSense.
+
 ## IntelliSense Available Only After the First Build
 
 In order to correctly parse the project, for managed projects,

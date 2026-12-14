@@ -43,6 +43,7 @@ import {
   InvalidConfiguration,
   PackageProblem,
 } from './data-model.js'
+import { buildActionName } from './definitions.js'
 
 import { packageJsonFileName } from './definitions.js'
 
@@ -50,8 +51,12 @@ import * as utils from '../functions/utils.js'
 
 // ----------------------------------------------------------------------------
 
-type ActionsTree =
-  TreeItemWorkspaceFolder[] | (TreeItemPackage | TreeItemProblem)[]
+type ActionsTree = (
+  | TreeItemActiveConfiguration
+  | TreeItemWorkspaceFolder
+  | TreeItemPackage
+  | TreeItemProblem
+)[]
 type TreeItemRunnableParent = TreeItemPackage | TreeItemConfiguration
 type TreeItemPackageChild =
   | TreeItemNpmScript
@@ -87,7 +92,10 @@ export class Explorer implements vscode.Disposable {
   readonly log: Logger
 
   private readonly _treeDataProvider: XpackTreeDataProvider
-  private readonly _treeView: vscode.TreeView<vscode.TreeItem>
+  private readonly _treeView: vscode.TreeView<TreeItem>
+
+  /** Whether the chosen configuration is still to be shown in the view. */
+  private _isRevealPending = false
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -109,6 +117,20 @@ export class Explorer implements vscode.Disposable {
       showCollapseAll: true,
     })
     log.trace('tree view xPackActions registered')
+
+    const reveal = manager.guard('Reveal', () => this._revealActive())
+    manager.vscodeContext.subscriptions.push(
+      manager.onDidChangeActiveConfiguration((isChosen) => {
+        this._treeDataProvider.refresh()
+        if (isChosen) {
+          this._isRevealPending = true
+          void reveal()
+        }
+      }),
+      this._treeView.onDidChangeVisibility(() => {
+        void reveal()
+      })
+    )
   }
 
   // --------------------------------------------------------------------------
@@ -117,6 +139,28 @@ export class Explorer implements vscode.Disposable {
   dispose(): void {
     this._treeView.dispose()
     this._treeDataProvider.dispose()
+  }
+
+  // --------------------------------------------------------------------------
+  // Private methods.
+
+  /**
+   * Select the entry of the configuration that the user has chosen and
+   * scroll to it, without moving the focus. A hidden view is not opened;
+   * this is done when it becomes visible.
+   *
+   * @returns A promise that resolves when the item is shown.
+   */
+  private async _revealActive(): Promise<void> {
+    if (!this._isRevealPending || !this._treeView.visible) {
+      return
+    }
+    this._isRevealPending = false
+
+    const item = this._treeDataProvider.findActiveEntry()
+    if (item !== undefined) {
+      await this._treeView.reveal(item, { select: true, focus: false })
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -607,13 +651,32 @@ export class TreeItemConfiguration extends TreeItem {
     this.tooltip =
       `The ${this.name} build configuration ` +
       `of the '${jsonPackageName}@${jsonPackageVersion}' xpm package`
-    this.contextValue = 'configuration'
+    this.contextValue = dataNode.xpmActions.some(
+      ({ name }) => name === buildActionName
+    )
+      ? 'buildableConfiguration'
+      : 'configuration'
     this.description = `(${jsonPackageName})`
     this.command = openDefinitionCommand(parent, dataNode.origin)
 
     if (dataNode.errorMessage !== undefined) {
       this.iconPath = new vscode.ThemeIcon('error')
       this.tooltip += `\n${dataNode.errorMessage}`
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Methods.
+
+  /**
+   * Show that the status bar buttons apply to this configuration.
+   */
+  markActive(): void {
+    this.contextValue = 'activeConfiguration'
+    this.iconPath = new vscode.ThemeIcon('check')
+    this.description = `${String(this.description)} - active`
+    if (typeof this.tooltip === 'string') {
+      this.tooltip += '\nThe active build configuration'
     }
   }
 
@@ -652,6 +715,26 @@ export class TreeItemConfiguration extends TreeItem {
     const treeItem = new TreeItemXpmCommand(commandName, task, this)
     this.xpmCommands.push(treeItem)
     return treeItem
+  }
+}
+
+// ----------------------------------------------------------------------------
+
+/**
+ * A second item of the active build configuration, shown at the top of the
+ * tree, to be found without scrolling.
+ */
+export class TreeItemActiveConfiguration extends TreeItemConfiguration {
+  // --------------------------------------------------------------------------
+  // Constructor.
+
+  constructor(dataNode: DataNodeConfiguration, parent: TreeItemPackage) {
+    super(dataNode, parent)
+
+    this.contextValue = 'activeConfiguration'
+    this.label = `Active: ${dataNode.name}`
+    this.collapsibleState = vscode.TreeItemCollapsibleState.Expanded
+    this.iconPath = new vscode.ThemeIcon('check')
   }
 }
 
@@ -731,9 +814,53 @@ export class XpackTreeDataProvider
    * @returns An array of top nodes.
    */
   private _createTree(): ActionsTree {
+    const tree = this._createPackageTree()
+    const active = this._createActiveEntry(tree)
+
+    return active === undefined ? tree : [active, ...tree]
+  }
+
+  /**
+   * Create the entry of the active build configuration.
+   *
+   * @param tree - The rest of the tree.
+   * @returns The new item, or `undefined` if no configuration is active.
+   */
+  private _createActiveEntry(
+    tree: ActionsTree
+  ): TreeItemActiveConfiguration | undefined {
+    const dataNode = this.manager.activeConfiguration
+    if (dataNode === undefined) {
+      return undefined
+    }
+
+    const packageItem = tree
+      .flatMap((item) =>
+        item instanceof TreeItemWorkspaceFolder ? item.packages : [item]
+      )
+      .filter((item) => item instanceof TreeItemPackage)
+      .find((item) => item.dataNode === dataNode.package)
+    if (packageItem === undefined) {
+      return undefined
+    }
+
+    const entry = new TreeItemActiveConfiguration(dataNode, packageItem)
+    this._addXpmActions(dataNode.xpmActions, entry)
+    this._addXpmCommands(dataNode.xpmCommands, entry)
+
+    return entry
+  }
+
+  /**
+   * Create the items of the packages, and of the problems.
+   *
+   * @returns An array of top nodes, without the entry of the active
+   * configuration.
+   */
+  private _createPackageTree(): ActionsTree {
     const log = this.log
 
-    log.trace('XpackTreeDataProvider._createTree()')
+    log.trace('XpackTreeDataProvider._createPackageTree()')
 
     // Basically replicate the data model tree created by the manager.
 
@@ -939,6 +1066,9 @@ export class XpackTreeDataProvider
       const treeItemConfiguration = parentTreeItem.addConfiguration(
         dataNodeConfiguration
       )
+      if (dataNodeConfiguration === this.manager.activeConfiguration) {
+        treeItemConfiguration.markActive()
+      }
 
       this._addXpmActions(
         dataNodeConfiguration.xpmActions,
@@ -968,6 +1098,30 @@ export class XpackTreeDataProvider
     // const log = this.log
     // log.trace('getTreeItem', element)
     return element
+  }
+
+  /**
+   * Find the parent of an item; required to reveal items.
+   *
+   * @remarks
+   * Only the entry of the active configuration is revealed, and it is at
+   * the top of the tree.
+   *
+   * @returns Always `null`.
+   */
+  getParent(): null {
+    return null
+  }
+
+  /**
+   * Find the entry of the active build configuration.
+   *
+   * @returns The item, or `undefined` if there is none.
+   */
+  findActiveEntry(): TreeItemActiveConfiguration | undefined {
+    return this.getChildren().find(
+      (item) => item instanceof TreeItemActiveConfiguration
+    )
   }
 
   getChildren(element?: TreeItem): TreeItem[] {

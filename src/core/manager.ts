@@ -69,10 +69,17 @@ export class ExtensionManager implements vscode.Disposable {
 
   watcherPackageJson: vscode.FileSystemWatcher | undefined
 
-  selectedBuildConfiguration: DataNodeConfiguration | undefined
+  /** The build configuration of the status bar buttons. */
+  #activeConfiguration: DataNodeConfiguration | undefined
 
-  readonly onSelectBuildConfiguration =
-    new vscode.EventEmitter<DataNodeConfiguration>()
+  readonly #activeConfigurationEmitter = new vscode.EventEmitter<boolean>()
+
+  /**
+   * Occurs when another build configuration becomes active, or when the
+   * user chooses one; the value tells whether the user did.
+   */
+  readonly onDidChangeActiveConfiguration =
+    this.#activeConfigurationEmitter.event
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -360,12 +367,31 @@ export class ExtensionManager implements vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
-  // Currently not used.
-  setBuildConfiguration(treeNode: DataNodeConfiguration): void {
-    this.selectedBuildConfiguration = treeNode
-
-    this.onSelectBuildConfiguration.fire(treeNode)
+  /**
+   * The active build configuration, if any.
+   */
+  get activeConfiguration(): DataNodeConfiguration | undefined {
+    return this.#activeConfiguration
   }
+
+  /**
+   * Remember which build configuration is active, and inform the features
+   * that show it.
+   *
+   * @param configuration - The active one, or `undefined` if there is none.
+   * @param isChosen - Whether the user has just chosen it.
+   */
+  setActiveConfiguration(
+    configuration: DataNodeConfiguration | undefined,
+    isChosen = false
+  ): void {
+    if (isChosen || configuration !== this.#activeConfiguration) {
+      this.#activeConfiguration = configuration
+      this.#activeConfigurationEmitter.fire(isChosen)
+    }
+  }
+
+  // --------------------------------------------------------------------------
 
   /**
    * Register a watcher to refresh the explorer when packages change.
@@ -515,34 +541,10 @@ export class ExtensionManager implements vscode.Disposable {
       data.cancellation.cancel()
     })
 
-    this.onSelectBuildConfiguration.dispose()
+    this.#activeConfigurationEmitter.dispose()
   }
 
   // --------------------------------------------------------------------------
-}
-
-// ----------------------------------------------------------------------------
-// Not yet used, the C/C++ configuration picker is used instead.
-
-export class BuildConfigurationPick implements vscode.QuickPickItem {
-  // --------------------------------------------------------------------------
-  // Members.
-
-  label: string
-  description?: string
-  dataNode: DataNodeConfiguration
-
-  // --------------------------------------------------------------------------
-  // Constructor.
-
-  constructor(dataNode: DataNodeConfiguration) {
-    this.label = dataNode.name
-    const relativePath = dataNode.parent.name
-    if (relativePath !== '') {
-      this.description = `(${relativePath})`
-    }
-    this.dataNode = dataNode
-  }
 }
 
 // ----------------------------------------------------------------------------

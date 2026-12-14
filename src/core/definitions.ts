@@ -45,3 +45,10 @@ export interface XpackTaskDefinition extends vscode.TaskDefinition {
 export const packageJsonFileName = 'package.json'
 
 // ----------------------------------------------------------------------------
+
+/**
+ * The action that a build configuration needs, in order to be made active.
+ */
+export const buildActionName = 'build'
+
+// ----------------------------------------------------------------------------

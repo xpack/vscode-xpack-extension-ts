@@ -25,5 +25,10 @@
   "configuration.autoUpdateNpmExclude": "Automatically add a `**/xpacks/**` line to the workspace `npm.exclude` setting, keeping the entries in effect, to prevent the npm explorer from listing the `package.json` files inside the xPack dependencies. Applies only to workspaces with an xpm package.",
   "configuration.loggingLevel": "The level of the messages written to the `xPack C/C++ Managed Build Tools` channel of the Output view; the default is `info`. The `debug` and `trace` levels add details, for example, at `trace`, the excluded folders. A change applies immediately.",
   "capabilities.untrustedWorkspaces.description": "The extension runs the commands defined in the workspace and writes files into it.",
-  "capabilities.virtualWorkspaces.description": "The extension reads files and runs commands, so it requires a local or remote file system."
+  "capabilities.virtualWorkspaces.description": "The extension reads files and runs commands, so it requires a local or remote file system.",
+  "command.selectBuildConfiguration": "Select Active Build Configuration",
+  "command.buildActiveConfiguration": "Build Active Configuration",
+  "command.cleanActiveConfiguration": "Clean Active Configuration",
+  "command.testActiveConfiguration": "Test Active Configuration",
+  "command.setActiveConfiguration": "Set as Active Configuration"
 }

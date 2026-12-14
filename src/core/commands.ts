@@ -33,12 +33,11 @@ import * as vscode from 'vscode'
 
 import { Logger } from '@xpack/logger'
 
-import { ExtensionManager, BuildConfigurationPick } from './manager.js'
+import { ExtensionManager } from './manager.js'
 
 import { TreeItem, TreeItemRunnable } from './explorer.js'
 
 import * as utils from '../functions/utils.js'
-import { DataNodeConfiguration } from './data-model.js'
 
 // ----------------------------------------------------------------------------
 
@@ -68,7 +67,6 @@ export class Commands implements vscode.Disposable {
   readonly log: Logger
 
   readonly manager: ExtensionManager
-  private _buildConfigurationPicks: BuildConfigurationPick[] | undefined
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -76,11 +74,6 @@ export class Commands implements vscode.Disposable {
   constructor(manager: ExtensionManager) {
     this.manager = manager
     this.log = manager.log
-
-    // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
-      this.clearConfigurationPicks()
-    })
 
     const context: vscode.ExtensionContext = manager.vscodeContext
 
@@ -208,31 +201,6 @@ export class Commands implements vscode.Disposable {
       await vscode.env.clipboard.writeText(command)
     } else {
       log.debug('copyTreeItem(): treeItem not runnable')
-    }
-  }
-
-  async selectBuildConfiguration(): Promise<void> {
-    const log = this.log
-
-    log.trace('Command.selectBuildConfiguration()')
-
-    this._buildConfigurationPicks ??= this.manager.data.xpmConfigurations.map(
-      (dataNode: DataNodeConfiguration) => {
-        return new BuildConfigurationPick(dataNode)
-      }
-    )
-    const pick = await vscode.window.showQuickPick<BuildConfigurationPick>(
-      this._buildConfigurationPicks,
-      {
-        placeHolder:
-          'Select the build configuration for IntelliSense ' +
-          '(not yet functional)',
-      }
-    )
-
-    log.trace(pick)
-    if (pick !== undefined) {
-      this.manager.setBuildConfiguration(pick.dataNode)
     }
   }
 
@@ -411,20 +379,6 @@ export class Commands implements vscode.Disposable {
       const start = vscode.workspace.workspaceFolders?.length ?? 0
       vscode.workspace.updateWorkspaceFolders(start, 0, { uri: folderUri })
     }
-  }
-
-  // --------------------------------------------------------------------------
-
-  /**
-   * Forget the build configurations offered for selection, since a new
-   * data model may have others.
-   */
-  clearConfigurationPicks(): void {
-    const log = this.log
-
-    log.trace('Commands.clearConfigurationPicks()')
-
-    this._buildConfigurationPicks = undefined
   }
 
   // --------------------------------------------------------------------------

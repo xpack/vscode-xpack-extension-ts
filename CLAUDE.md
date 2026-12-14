@@ -91,9 +91,10 @@ triggers `manager.refresh()`.
   `XpackCppConfigurationProvider` (custom configuration provider via
   `vscode-cpptools`) exists but its registration (`_register()`) is
   currently disabled.
-- [src/core/hover.ts](src/core/hover.ts) and
-  [src/core/status-bar.ts](src/core/status-bar.ts) — present but not
-  registered (commented out in `extension.ts`).
+- [src/core/status-bar.ts](src/core/status-bar.ts) — the active build
+  configuration in the status bar, with its `Build`, `Clean`, and `Test`
+  buttons, and the commands behind them.
+- [src/core/hover.ts](src/core/hover.ts) — present but not registered.
 - [src/functions/utils.ts](src/functions/utils.ts) — stateless helpers
   (path normalisation, task creation, JSON type guards, exclusion
   pattern matching).

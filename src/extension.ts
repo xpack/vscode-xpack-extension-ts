@@ -27,7 +27,7 @@ import { TaskProvider } from './core/tasks.js'
 import { Diagnostics } from './core/diagnostics.js'
 import { Explorer } from './core/explorer.js'
 // import { Hover } from './core/hover.js'
-// import { StatusBar } from './core/status-bar.js'
+import { StatusBar } from './core/status-bar.js'
 import { IntelliSense } from './core/intellisense.js'
 import { LogLevelKey } from './core/definitions.js'
 import { toLoggerLevel } from './functions/utils.js'
@@ -95,8 +95,8 @@ export async function activate(
   // Not yet implemented.
   // await Hover.register(manager)
 
-  // For now use the C/C++ status bar to select the configuration.
-  // await StatusBar.register(_extensionManager)
+  StatusBar.register(manager)
+
   const intelliSense = IntelliSense.register(manager)
 
   intelliSense.registerCompileCommandsJsonWatchers()
