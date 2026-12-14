@@ -32,6 +32,7 @@
   "capabilities.virtualWorkspaces.description": "The extension reads files and runs commands, so it requires a local or remote file system.",
   "command.selectBuildConfiguration": "Select Active Build Configuration",
   "command.buildActiveConfiguration": "Build Active Configuration",
+  "command.runActiveConfiguration": "Run Active Configuration",
   "command.cleanActiveConfiguration": "Clean Active Configuration",
   "command.testActiveConfiguration": "Test Active Configuration",
   "command.setActiveConfiguration": "Set as Active Configuration"

@@ -685,6 +685,8 @@ export class TreeItemConfiguration extends TreeItem {
    */
   markActive(): void {
     this.contextValue = 'activeConfiguration'
+    // VS Code has no bold labels; a highlight is shown in bold, and coloured.
+    this.label = { label: this.name, highlights: [[0, this.name.length]] }
     this.iconPath = new vscode.ThemeIcon('check')
     this.description = `${String(this.description)} - active`
     if (typeof this.tooltip === 'string') {

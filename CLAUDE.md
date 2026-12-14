@@ -143,8 +143,8 @@ triggers `manager.refresh()`.
   `vscode-cpptools`) exists but its registration (`_register()`) is
   currently disabled.
 - [src/core/status-bar.ts](src/core/status-bar.ts) — the active build
-  configuration in the status bar, with its `Build`, `Clean`, and `Test`
-  buttons, and the commands behind them.
+  configuration in the status bar, with its `Build`, `Run`, `Clean`, and
+  `Test` buttons, and the commands behind them.
 - [src/core/hover.ts](src/core/hover.ts) — present but not registered.
 - [src/functions/utils.ts](src/functions/utils.ts) — stateless helpers
   (path normalisation, task creation, JSON type guards, exclusion

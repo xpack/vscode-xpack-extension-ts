@@ -205,6 +205,11 @@
         "category": "xPack"
       },
       {
+        "command": "xpack.runActiveConfiguration",
+        "title": "%command.runActiveConfiguration%",
+        "category": "xPack"
+      },
+      {
         "command": "xpack.cleanActiveConfiguration",
         "title": "%command.cleanActiveConfiguration%",
         "category": "xPack"

@@ -15,8 +15,8 @@
 // ----------------------------------------------------------------------------
 
 // The status bar shows the active build configuration, allows to select
-// another one, and has buttons to run its `build`, `clean`, and `test`
-// actions.
+// another one, and has buttons to run its `build`, `run` or `execute`,
+// `clean`, and `test` actions.
 
 // ----------------------------------------------------------------------------
 
@@ -37,20 +37,39 @@ import { ActiveConfigurationSource, buildActionName } from './definitions.js'
  * listed.
  */
 const buttonActions = [
-  { actionName: 'build', label: 'Build', icon: '$(play)' },
-  { actionName: 'clean', label: 'Clean', icon: '$(trash)' },
-  { actionName: 'test', label: 'Test', icon: '$(beaker)' },
+  { button: 'build', actionNames: ['build'], label: 'Build', icon: '$(play)' },
+  // Projects use either name for the action which runs the program.
+  {
+    button: 'run',
+    actionNames: ['run', 'execute'],
+    label: 'Run',
+    icon: '$(rocket)',
+  },
+  { button: 'clean', actionNames: ['clean'], label: 'Clean', icon: '$(trash)' },
+  { button: 'test', actionNames: ['test'], label: 'Test', icon: '$(beaker)' },
 ] as const
 
-type ButtonActionName = (typeof buttonActions)[number]['actionName']
+type ButtonName = (typeof buttonActions)[number]['button']
 
 /**
- * The command behind the button of an action.
+ * The command behind each button.
  */
-const actionCommands: Record<ButtonActionName, string> = {
+const buttonCommands: Record<ButtonName, string> = {
   build: 'xpack.buildActiveConfiguration',
+  run: 'xpack.runActiveConfiguration',
   clean: 'xpack.cleanActiveConfiguration',
   test: 'xpack.testActiveConfiguration',
+}
+
+/**
+ * The action that a button runs in a build configuration.
+ */
+interface ButtonAction {
+  /** The name of the action. */
+  actionName: string
+
+  /** The task of the action. */
+  task: vscode.Task
 }
 
 /** The workspace state key of the selected build configuration. */
@@ -78,8 +97,8 @@ interface BuildableConfiguration {
   /** The heading under which the configuration is listed. */
   group: string
 
-  /** The tasks of the actions that have a button. */
-  tasks: Map<ButtonActionName, vscode.Task>
+  /** The actions which have a button. */
+  actions: Map<ButtonName, ButtonAction>
 }
 
 // ----------------------------------------------------------------------------
@@ -108,10 +127,7 @@ export class StatusBar implements vscode.Disposable {
   readonly manager: ExtensionManager
 
   private readonly _configurationItem: vscode.StatusBarItem
-  private readonly _actionItems = new Map<
-    ButtonActionName,
-    vscode.StatusBarItem
-  >()
+  private readonly _actionItems = new Map<ButtonName, vscode.StatusBarItem>()
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -135,19 +151,19 @@ export class StatusBar implements vscode.Disposable {
       ['xpack.selectBuildConfiguration', () => this.selectBuildConfiguration()],
     ]
 
-    buttonActions.forEach(({ actionName, label, icon }, index) => {
+    buttonActions.forEach(({ button, label, icon }, index) => {
       const item = vscode.window.createStatusBarItem(
         vscode.StatusBarAlignment.Left,
         49 - index
       )
-      item.command = actionCommands[actionName]
+      item.command = buttonCommands[button]
       item.text = `${icon} ${label}`
 
-      this._actionItems.set(actionName, item)
+      this._actionItems.set(button, item)
       subscriptions.push(item)
       commands.push([
-        actionCommands[actionName],
-        () => this.runActiveAction(actionName),
+        buttonCommands[button],
+        () => this.runActiveAction(button),
       ])
     })
 
@@ -201,15 +217,16 @@ export class StatusBar implements vscode.Disposable {
       return
     }
 
-    const { name, location, tasks } = active
+    const { name, location, actions } = active
     const label = location === '' ? name : `${location}: ${name}`
     this._configurationItem.text = `$(tools) ${label}`
     this._configurationItem.tooltip = 'Select the active build configuration'
     this._configurationItem.show()
 
-    this._actionItems.forEach((item, actionName) => {
-      if (tasks.has(actionName)) {
-        item.tooltip = `Run the ${actionName} action of ${label}`
+    this._actionItems.forEach((item, button) => {
+      const action = actions.get(button)
+      if (action !== undefined) {
+        item.tooltip = `Run the ${action.actionName} action of ${label}`
         item.show()
       } else {
         item.hide()
@@ -261,28 +278,31 @@ export class StatusBar implements vscode.Disposable {
   }
 
   /**
-   * Run the task of an action of the active build configuration.
+   * Run the action of a button, for the active build configuration.
    *
-   * @param actionName - The action to run.
+   * @param button - The button.
    * @returns A promise that resolves when the task is started.
    */
-  async runActiveAction(actionName: ButtonActionName): Promise<void> {
+  async runActiveAction(button: ButtonName): Promise<void> {
     const active = this._findActive(this._findBuildable())
     if (active === undefined) {
       await this._showNothingToBuild()
       return
     }
 
-    const task = active.tasks.get(actionName)
-    if (task === undefined) {
+    const action = active.actions.get(button)
+    if (action === undefined) {
+      const names = buttonActions
+        .filter((entry) => entry.button === button)
+        .flatMap((entry) => entry.actionNames.map((name) => `"${name}"`))
       await vscode.window.showInformationMessage(
         `xPack: the build configuration "${active.name}" has no ` +
-          `"${actionName}" action.`
+          `${names.join(' or ')} action.`
       )
       return
     }
 
-    await vscode.tasks.executeTask(task)
+    await vscode.tasks.executeTask(action.task)
   }
 
   dispose(): void {
@@ -308,18 +328,22 @@ export class StatusBar implements vscode.Disposable {
       .flatMap((workspaceFolder) => workspaceFolder.packages)
       .flatMap((dataNodePackage) => dataNodePackage.xpmConfigurations)
       .flatMap((configuration: DataNodeConfiguration) => {
-        const tasks = new Map<ButtonActionName, vscode.Task>()
-        for (const { actionName } of buttonActions) {
-          const action = configuration.xpmActions.find(
-            ({ name }) => name === actionName
-          )
+        const actions = new Map<ButtonName, ButtonAction>()
+        for (const { button, actionNames } of buttonActions) {
+          // The names are in order of preference.
+          const action = actionNames
+            .map((actionName) =>
+              configuration.xpmActions.find(({ name }) => name === actionName)
+            )
+            .find((found) => found !== undefined)
           if (action !== undefined) {
-            tasks.set(actionName, action.task)
+            actions.set(button, { actionName: action.name, task: action.task })
           }
         }
-        if (!tasks.has(buildActionName)) {
+        if (!actions.has(buildActionName)) {
           return []
         }
+
         const { folderPath, folderRelativePath, parent } = configuration.package
         const location = [
           isMultiRoot ? parent.folderName : '',
@@ -336,7 +360,7 @@ export class StatusBar implements vscode.Disposable {
             name: configuration.name,
             location,
             group: location === '' ? packageName : location,
-            tasks,
+            actions,
           },
         ]
       })
