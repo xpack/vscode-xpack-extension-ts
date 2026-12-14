@@ -79,8 +79,6 @@ export class DataModel {
   packages: DataNodePackage[] = []
   xpmConfigurations: DataNodeConfiguration[] = []
 
-  tasks: vscode.Task[] = []
-
   /** The problems found in the `package.json` files. */
   problems: PackageProblem[] = []
 
@@ -480,18 +478,7 @@ export class DataModel {
       return
     }
 
-    const task = this.createTaskForCommand({
-      command: 'npm',
-      commandArguments: ['install'],
-      configurationName: '',
-      dataNodePackage: parent.package,
-    })
-    this.tasks.push(task)
-
-    parent.addNpmCommand({
-      command: 'install',
-      task,
-    })
+    parent.addNpmCommand({ command: 'install' })
   }
 
   addNpmScripts({
@@ -505,11 +492,6 @@ export class DataModel {
 
     if (fromJson !== undefined) {
       for (const scriptName of Object.keys(fromJson)) {
-        const task = this.createTaskForScript({
-          scriptName,
-          dataNodePackage: parent.package,
-        })
-
         if (this.cancellation.token.isCancellationRequested) {
           return
         }
@@ -517,10 +499,7 @@ export class DataModel {
         parent.addNpmScript({
           name: scriptName,
           value: fromJson[scriptName],
-          task,
         })
-
-        this.tasks.push(task)
       }
     }
   }
@@ -532,9 +511,6 @@ export class DataModel {
     fromJson: xpmLib.JsonXpack | xpmLib.JsonBuildConfiguration
     parent: DataNodeConfiguration | DataNodePackage
   }): void {
-    const configurationName =
-      parent instanceof DataNodeConfiguration ? parent.name : ''
-
     if (this.cancellation.token.isCancellationRequested) {
       return
     }
@@ -570,18 +546,7 @@ export class DataModel {
       return
     }
 
-    const task = this.createTaskForCommand({
-      command: 'xpm',
-      commandArguments: ['install'],
-      configurationName,
-      dataNodePackage: parent.package,
-    })
-    this.tasks.push(task)
-
-    parent.addXpmCommand({
-      command: 'install',
-      task,
-    })
+    parent.addXpmCommand({ command: 'install' })
   }
 
   async addXpmTopActions({
@@ -595,11 +560,6 @@ export class DataModel {
 
     for (const actionName of liquidDataModel.actions.names) {
       log.trace(actionName)
-      const task = this.createTaskForAction({
-        actionName,
-        configurationName: '',
-        dataNodePackage: parent.package,
-      })
 
       if (this.cancellation.token.isCancellationRequested) {
         return
@@ -612,10 +572,7 @@ export class DataModel {
         name: actionName,
         value: action.commands,
         origin: action.origin,
-        task,
       })
-
-      this.tasks.push(task)
 
       await this.#yieldIfBusy()
     }
@@ -641,12 +598,6 @@ export class DataModel {
     }
 
     for (const actionName of buildConfiguration.actions.names) {
-      const task = this.createTaskForAction({
-        actionName,
-        configurationName: buildConfigurationName,
-        dataNodePackage: parent.package,
-      })
-
       if (this.cancellation.token.isCancellationRequested) {
         return
       }
@@ -658,10 +609,7 @@ export class DataModel {
         name: actionName,
         value: action.commands,
         origin: action.origin,
-        task,
       })
-
-      this.tasks.push(task)
     }
   }
 
@@ -757,117 +705,47 @@ export class DataModel {
     }
   }
 
-  createTaskForCommand({
-    command,
-    commandArguments,
-    configurationName,
-    dataNodePackage,
-  }: {
-    command: string
-    commandArguments: string[]
-    configurationName: string
-    dataNodePackage: DataNodePackage
-  }): vscode.Task {
-    return this.#createPackageTask({
-      programName: command,
-      commandArguments,
-      taskDefinition: { type: 'xPack', xpmCommand: command },
-      label: `${command} install`,
-      configurationName,
-      dataNodePackage,
-    })
-  }
-
-  createTaskForScript({
-    scriptName,
-    dataNodePackage,
-  }: {
-    scriptName: string
-    dataNodePackage: DataNodePackage
-  }): vscode.Task {
-    return this.#createPackageTask({
-      programName: 'npm',
-      commandArguments: ['run', scriptName],
-      taskDefinition: { type: 'xPack', scriptName },
-      label: scriptName,
-      dataNodePackage,
-    })
-  }
-
-  createTaskForAction({
-    actionName,
-    configurationName,
-    dataNodePackage,
-  }: {
-    actionName: string
-    configurationName: string
-    dataNodePackage: DataNodePackage
-  }): vscode.Task {
-    return this.#createPackageTask({
-      programName: 'xpm',
-      commandArguments: ['run', actionName],
-      taskDefinition: { type: 'xPack', actionName },
-      label: actionName,
-      configurationName,
-      dataNodePackage,
-    })
+  /**
+   * All the runnable nodes, in the order of the tree view: for each
+   * workspace folder and package, the npm scripts and commands, the xpm
+   * actions and commands, then those of each build configuration.
+   *
+   * @returns A new array with the nodes.
+   */
+  get runnables(): DataNodeRunnable[] {
+    return this.workspaceFolders.flatMap((workspaceFolder) =>
+      workspaceFolder.packages.flatMap((dataNodePackage) => [
+        ...dataNodePackage.npmScripts,
+        ...dataNodePackage.npmCommands,
+        ...dataNodePackage.xpmActions,
+        ...dataNodePackage.xpmCommands,
+        ...dataNodePackage.xpmConfigurations.flatMap((configuration) => [
+          ...configuration.xpmActions,
+          ...configuration.xpmCommands,
+        ]),
+      ])
+    )
   }
 
   /**
-   * Create the task that runs a program for a package.
+   * Find the runnable node that a task definition refers to, for
+   * example one from `tasks.json`.
    *
-   * @param params - The parameters.
-   * @param params.programName - The program, `npm` or `xpm`.
-   * @param params.commandArguments - The arguments, without those that
-   * select the build configuration.
-   * @param params.taskDefinition - The definition, without the build
-   * configuration and the folder of the package.
-   * @param params.label - The label, without the same two.
-   * @param params.configurationName - The build configuration, or an
-   * empty string for the package itself.
-   * @param params.dataNodePackage - The package.
-   * @returns The task.
+   * @param workspaceFolder - The workspace folder of the task.
+   * @param taskDefinition - The definition of the task.
+   * @returns The node, or `undefined` if none matches.
    */
-  #createPackageTask({
-    programName,
-    commandArguments,
-    taskDefinition,
-    label,
-    configurationName = '',
-    dataNodePackage,
-  }: {
-    programName: string
-    commandArguments: string[]
+  findRunnable(
+    workspaceFolder: vscode.WorkspaceFolder,
     taskDefinition: XpackTaskDefinition
-    label: string
-    configurationName?: string
-    dataNodePackage: DataNodePackage
-  }): vscode.Task {
-    const relativePath = dataNodePackage.folderRelativePath
-    let taskLabel = label
-    // A copy, since the array belongs to the caller.
-    const taskArguments = [...commandArguments]
-
-    if (configurationName !== '') {
-      taskDefinition.buildConfigurationName = configurationName
-      taskArguments.push('--config', configurationName)
-      taskLabel += ` ${configurationName}`
-    }
-
-    if (relativePath !== '') {
-      taskDefinition.packageFolderRelativePath = relativePath
-      taskLabel += ` (${relativePath})`
-    }
-
-    return utils.createTask({
-      programName,
-      commandArguments: taskArguments,
-      scope: dataNodePackage.parent.workspaceFolder,
-      folderPath: dataNodePackage.folderPath,
-      taskLabel,
-      taskDefinition,
-      log: this.log,
-    })
+  ): DataNodeRunnable | undefined {
+    // Compared by URI, since the objects may come from different calls.
+    const uri = workspaceFolder.uri.toString()
+    return this.runnables.find(
+      (runnable) =>
+        runnable.package.parent.workspaceFolder.uri.toString() === uri &&
+        runnable.matchesTaskDefinition(taskDefinition)
+    )
   }
 }
 
@@ -1044,19 +922,24 @@ export class DataNodePackage extends DataNode {
   // --------------------------------------------------------------------------
   // Methods.
 
+  /**
+   * Add an npm script of the package.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the script.
+   * @param params.value - The command line of the script.
+   * @returns The new node.
+   */
   addNpmScript({
     name,
     value,
-    task,
   }: {
     name: string
     value: string
-    task: vscode.Task
   }): DataNodeNpmScript {
     const dataNodeScript = new DataNodeNpmScript({
       name,
       value,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1065,16 +948,16 @@ export class DataNodePackage extends DataNode {
     return dataNodeScript
   }
 
-  addNpmCommand({
-    command,
-    task,
-  }: {
-    command: string
-    task: vscode.Task
-  }): DataNodeNpmCommand {
+  /**
+   * Add an npm command of the package.
+   *
+   * @param params - The parameters.
+   * @param params.command - The npm command, such as `install`.
+   * @returns The new node.
+   */
+  addNpmCommand({ command }: { command: string }): DataNodeNpmCommand {
     const dataNodeNpmCommand = new DataNodeNpmCommand({
       command,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1083,22 +966,29 @@ export class DataNodePackage extends DataNode {
     return dataNodeNpmCommand
   }
 
+  /**
+   * Add an xpm action of the package.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the action.
+   * @param params.value - The commands, with the substitutions performed.
+   * @param params.origin - The JSON path of the definition in
+   * `package.json`.
+   * @returns The new node.
+   */
   addXpmAction({
     name,
     value,
     origin,
-    task,
   }: {
     name: string
     value: readonly string[]
     origin: readonly string[]
-    task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeXpmAction = new DataNodeXpmAction({
       name,
       value,
       origin,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1107,16 +997,16 @@ export class DataNodePackage extends DataNode {
     return dataNodeXpmAction
   }
 
-  addXpmCommand({
-    command,
-    task,
-  }: {
-    command: string
-    task: vscode.Task
-  }): DataNodeXpmCommand {
+  /**
+   * Add an xpm command of the package.
+   *
+   * @param params - The parameters.
+   * @param params.command - The xpm command, such as `install`.
+   * @returns The new node.
+   */
+  addXpmCommand({ command }: { command: string }): DataNodeXpmCommand {
     const dataNodeXpmCommand = new DataNodeXpmCommand({
       command: command,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1213,22 +1103,29 @@ export class DataNodeConfiguration extends DataNode {
   // --------------------------------------------------------------------------
   // Methods.
 
+  /**
+   * Add an xpm action of the build configuration.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the action.
+   * @param params.value - The commands, with the substitutions performed.
+   * @param params.origin - The JSON path of the definition in
+   * `package.json`.
+   * @returns The new node.
+   */
   addXpmAction({
     name,
     value,
     origin,
-    task,
   }: {
     name: string
     value: readonly string[]
     origin: readonly string[]
-    task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeAction = new DataNodeXpmAction({
       name,
       value,
       origin,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1237,16 +1134,16 @@ export class DataNodeConfiguration extends DataNode {
     return dataNodeAction
   }
 
-  addXpmCommand({
-    command,
-    task,
-  }: {
-    command: string
-    task: vscode.Task
-  }): DataNodeXpmCommand {
+  /**
+   * Add an xpm command of the build configuration.
+   *
+   * @param params - The parameters.
+   * @param params.command - The xpm command, such as `install`.
+   * @returns The new node.
+   */
+  addXpmCommand({ command }: { command: string }): DataNodeXpmCommand {
     const dataNodeXpmCommand = new DataNodeXpmCommand({
       command,
-      task,
       parent: this,
       log: this.log,
     })
@@ -1259,37 +1156,74 @@ export class DataNodeConfiguration extends DataNode {
 // ----------------------------------------------------------------------------
 
 /**
- * A parent class for actions and commands to store the associated task.
+ * The parts of the task of a runnable node that depend on its kind.
  */
-class DataNodeRunnable extends DataNode {
+interface TaskDescription {
+  /** The program, `npm` or `xpm`. */
+  programName: string
+
+  /** The arguments, without those that select the build configuration. */
+  commandArguments: string[]
+
+  /**
+   * The definition, without the build configuration and the folder of
+   * the package.
+   */
+  taskDefinition: XpackTaskDefinition
+
+  /** The label, without the same two. */
+  label: string
+}
+
+/**
+ * The properties of a task definition that identify a runnable node.
+ */
+const taskDefinitionKeys = [
+  'actionName',
+  'xpmCommand',
+  'scriptName',
+  'buildConfigurationName',
+  'packageFolderRelativePath',
+] as const
+
+/**
+ * A parent class for actions, scripts, and commands, which can be run as
+ * VS Code tasks.
+ *
+ * @remarks
+ * The tasks are not kept; one is created each time it is needed, since
+ * only a few of them are ever run.
+ */
+export abstract class DataNodeRunnable extends DataNode {
   // --------------------------------------------------------------------------
   // Members.
 
+  /** The package, or the build configuration, that defines the node. */
   readonly parent: DataNodeConfiguration | DataNodePackage
-
-  /**
-   * The VS Code task to be executed when the Run button is pressed.
-   */
-  readonly task: vscode.Task
 
   // --------------------------------------------------------------------------
   // Constructor.
 
+  /**
+   * Create a runnable node.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the action, script, or command.
+   * @param params.parent - The package, or the build configuration.
+   * @param params.log - The logger.
+   */
   constructor({
     name,
-    task,
     parent,
     log,
   }: {
     name: string
-    task: vscode.Task
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger
   }) {
     super({ name, log })
 
     this.parent = parent
-    this.task = task
 
     log.trace(`${DataNodeRunnable.name}(${this.name})`)
   }
@@ -1297,6 +1231,7 @@ class DataNodeRunnable extends DataNode {
   // --------------------------------------------------------------------------
   // Getters & setters.
 
+  /** The package of the node, also when it is in a build configuration. */
   get package(): DataNodePackage {
     if (this.parent instanceof DataNodePackage) {
       return this.parent
@@ -1307,6 +1242,10 @@ class DataNodeRunnable extends DataNode {
     }
   }
 
+  /**
+   * The name of the build configuration of the node, or an empty string
+   * if it belongs to the package itself.
+   */
   get configurationName(): string {
     if (this.parent instanceof DataNodeConfiguration) {
       return this.parent.name
@@ -1314,10 +1253,95 @@ class DataNodeRunnable extends DataNode {
       return ''
     }
   }
+
+  /** The definition of the task of the node, as in `tasks.json`. */
+  get taskDefinition(): XpackTaskDefinition {
+    return this.#describeTaskInPackage().taskDefinition
+  }
+
+  // --------------------------------------------------------------------------
+  // Methods.
+
+  /**
+   * Check whether a task definition refers to this node; the properties
+   * that are missing and those that are empty are equivalent.
+   *
+   * @param taskDefinition - The definition, for example from `tasks.json`.
+   * @returns `true` if it refers to this node.
+   */
+  matchesTaskDefinition(taskDefinition: XpackTaskDefinition): boolean {
+    const ownDefinition = this.taskDefinition
+    return taskDefinitionKeys.every(
+      (key) => (ownDefinition[key] ?? '') === (taskDefinition[key] ?? '')
+    )
+  }
+
+  /**
+   * Create the VS Code task that runs the node.
+   *
+   * @returns A new task.
+   */
+  createTask(): vscode.Task {
+    const { programName, commandArguments, taskDefinition, label } =
+      this.#describeTaskInPackage()
+    const dataNodePackage = this.package
+
+    return utils.createTask({
+      programName,
+      commandArguments,
+      scope: dataNodePackage.parent.workspaceFolder,
+      folderPath: dataNodePackage.folderPath,
+      taskLabel: label,
+      taskDefinition,
+      log: this.log,
+    })
+  }
+
+  /**
+   * Describe the parts of the task that depend on the kind of node.
+   *
+   * @returns The description, without the build configuration and the
+   * folder of the package.
+   */
+  protected abstract describeTask(): TaskDescription
+
+  /**
+   * Describe the task, with the build configuration and the folder of the
+   * package.
+   *
+   * @returns A new description.
+   */
+  #describeTaskInPackage(): TaskDescription {
+    const description = this.describeTask()
+    const { configurationName } = this
+    const relativePath = this.package.folderRelativePath
+
+    const commandArguments = [...description.commandArguments]
+    const taskDefinition = { ...description.taskDefinition }
+    let { label } = description
+
+    if (configurationName !== '') {
+      taskDefinition.buildConfigurationName = configurationName
+      commandArguments.push('--config', configurationName)
+      label += ` ${configurationName}`
+    }
+
+    if (relativePath !== '') {
+      taskDefinition.packageFolderRelativePath = relativePath
+      label += ` (${relativePath})`
+    }
+
+    return {
+      programName: description.programName,
+      commandArguments,
+      taskDefinition,
+      label,
+    }
+  }
 }
 
 /**
- * A class to store the action value and the associated task.
+ * A class to store an xpm action and its value.
  */
 export class DataNodeXpmAction extends DataNodeRunnable {
   // --------------------------------------------------------------------------
@@ -1339,22 +1363,31 @@ export class DataNodeXpmAction extends DataNodeRunnable {
   // --------------------------------------------------------------------------
   // Constructor.
 
+  /**
+   * Create the node of an xpm action.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the action.
+   * @param params.value - The commands, with the substitutions performed.
+   * @param params.origin - The JSON path of the definition in
+   * `package.json`.
+   * @param params.parent - The package, or the build configuration.
+   * @param params.log - The logger.
+   */
   constructor({
     name,
     value,
     origin,
-    task,
     parent,
     log,
   }: {
     name: string
     value: readonly string[]
     origin: readonly string[]
-    task: vscode.Task
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger
   }) {
-    super({ name, task, parent, log })
+    super({ name, parent, log })
 
     this.value = value
     this.origin = origin
@@ -1363,41 +1396,72 @@ export class DataNodeXpmAction extends DataNodeRunnable {
   }
 
   // --------------------------------------------------------------------------
-  // Getters & setters.
+  // Methods.
+
+  /**
+   * Describe the task, which runs `xpm run <name>`.
+   *
+   * @returns The description.
+   */
+  protected override describeTask(): TaskDescription {
+    return {
+      programName: 'xpm',
+      commandArguments: ['run', this.name],
+      taskDefinition: { type: 'xPack', actionName: this.name },
+      label: this.name,
+    }
+  }
 }
 
 /**
- * A class to store the command and the associated task.
+ * A class to store an xpm command, such as `install`.
  */
 export class DataNodeXpmCommand extends DataNodeRunnable {
   // --------------------------------------------------------------------------
-  // Members.
-
-  // --------------------------------------------------------------------------
   // Constructor.
 
+  /**
+   * Create the node of an xpm command.
+   *
+   * @param params - The parameters.
+   * @param params.command - The xpm command, such as `install`.
+   * @param params.parent - The package, or the build configuration.
+   * @param params.log - The logger.
+   */
   constructor({
     command,
-    task,
     parent,
     log,
   }: {
     command: string
-    task: vscode.Task
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger
   }) {
-    super({ name: command, task, parent, log })
+    super({ name: command, parent, log })
 
     log.trace(`${DataNodeXpmCommand.name}(${this.name})`)
   }
 
   // --------------------------------------------------------------------------
-  // Getters & setters.
+  // Methods.
+
+  /**
+   * Describe the task, which runs `xpm <command>`.
+   *
+   * @returns The description.
+   */
+  protected override describeTask(): TaskDescription {
+    return {
+      programName: 'xpm',
+      commandArguments: [this.name],
+      taskDefinition: { type: 'xPack', xpmCommand: 'xpm' },
+      label: `xpm ${this.name}`,
+    }
+  }
 }
 
 /**
- * A class to store the npm script value and the associated task.
+ * A class to store an npm script and its value.
  */
 export class DataNodeNpmScript extends DataNodeRunnable {
   // --------------------------------------------------------------------------
@@ -1411,20 +1475,27 @@ export class DataNodeNpmScript extends DataNodeRunnable {
   // --------------------------------------------------------------------------
   // Constructor.
 
+  /**
+   * Create the node of an npm script.
+   *
+   * @param params - The parameters.
+   * @param params.name - The name of the script.
+   * @param params.value - The command line of the script.
+   * @param params.parent - The package.
+   * @param params.log - The logger.
+   */
   constructor({
     name,
     value,
-    task,
     parent,
     log,
   }: {
     name: string
     value: string
-    task: vscode.Task
     parent: DataNodePackage
     log: Logger
   }) {
-    super({ name, task, parent, log })
+    super({ name, parent, log })
 
     this.value = value
 
@@ -1432,39 +1503,70 @@ export class DataNodeNpmScript extends DataNodeRunnable {
   }
 
   // --------------------------------------------------------------------------
-  // Getters & setters.
+  // Methods.
+
+  /**
+   * Describe the task, which runs `npm run <name>`.
+   *
+   * @returns The description.
+   */
+  protected override describeTask(): TaskDescription {
+    return {
+      programName: 'npm',
+      commandArguments: ['run', this.name],
+      taskDefinition: { type: 'xPack', scriptName: this.name },
+      label: this.name,
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------
 
 /**
- * A class to store the command and the associated task.
+ * A class to store an npm command, such as `install`.
  */
 export class DataNodeNpmCommand extends DataNodeRunnable {
   // --------------------------------------------------------------------------
-  // Members.
-
-  // --------------------------------------------------------------------------
   // Constructor.
 
+  /**
+   * Create the node of an npm command.
+   *
+   * @param params - The parameters.
+   * @param params.command - The npm command, such as `install`.
+   * @param params.parent - The package.
+   * @param params.log - The logger.
+   */
   constructor({
     command,
-    task,
     parent,
     log,
   }: {
     command: string
-    task: vscode.Task
     parent: DataNodePackage
     log: Logger
   }) {
-    super({ name: command, task, parent, log })
+    super({ name: command, parent, log })
 
     log.trace(`${DataNodeNpmCommand.name}(${this.name})`)
   }
 
   // --------------------------------------------------------------------------
-  // Getters & setters.
+  // Methods.
+
+  /**
+   * Describe the task, which runs `npm <command>`.
+   *
+   * @returns The description.
+   */
+  protected override describeTask(): TaskDescription {
+    return {
+      programName: 'npm',
+      commandArguments: [this.name],
+      taskDefinition: { type: 'xPack', xpmCommand: 'npm' },
+      label: `npm ${this.name}`,
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------

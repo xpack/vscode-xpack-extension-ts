@@ -25,7 +25,7 @@ import * as vscode from 'vscode'
 import { Logger } from '@xpack/logger'
 
 import { ExtensionManager } from './manager.js'
-import { DataNodeConfiguration } from './data-model.js'
+import { DataNodeConfiguration, DataNodeXpmAction } from './data-model.js'
 import { TreeItemConfiguration } from './explorer.js'
 import { ActiveConfigurationSource, buildActionName } from './definitions.js'
 
@@ -61,17 +61,6 @@ const buttonCommands: Record<ButtonName, string> = {
   test: 'xpack.testActiveConfiguration',
 }
 
-/**
- * The action that a button runs in a build configuration.
- */
-interface ButtonAction {
-  /** The name of the action. */
-  actionName: string
-
-  /** The task of the action. */
-  task: vscode.Task
-}
-
 /** The workspace state key of the selected build configuration. */
 const stateKey = 'activeBuildConfiguration'
 
@@ -98,7 +87,7 @@ interface BuildableConfiguration {
   group: string
 
   /** The actions which have a button. */
-  actions: Map<ButtonName, ButtonAction>
+  actions: Map<ButtonName, DataNodeXpmAction>
 }
 
 // ----------------------------------------------------------------------------
@@ -226,7 +215,7 @@ export class StatusBar implements vscode.Disposable {
     this._actionItems.forEach((item, button) => {
       const action = actions.get(button)
       if (action !== undefined) {
-        item.tooltip = `Run the ${action.actionName} action of ${label}`
+        item.tooltip = `Run the ${action.name} action of ${label}`
         item.show()
       } else {
         item.hide()
@@ -302,7 +291,7 @@ export class StatusBar implements vscode.Disposable {
       return
     }
 
-    await vscode.tasks.executeTask(action.task)
+    await vscode.tasks.executeTask(action.createTask())
   }
 
   dispose(): void {
@@ -328,7 +317,7 @@ export class StatusBar implements vscode.Disposable {
       .flatMap((workspaceFolder) => workspaceFolder.packages)
       .flatMap((dataNodePackage) => dataNodePackage.xpmConfigurations)
       .flatMap((configuration: DataNodeConfiguration) => {
-        const actions = new Map<ButtonName, ButtonAction>()
+        const actions = new Map<ButtonName, DataNodeXpmAction>()
         for (const { button, actionNames } of buttonActions) {
           // The names are in order of preference.
           const action = actionNames
@@ -337,7 +326,7 @@ export class StatusBar implements vscode.Disposable {
             )
             .find((found) => found !== undefined)
           if (action !== undefined) {
-            actions.set(button, { actionName: action.name, task: action.task })
+            actions.set(button, action)
           }
         }
         if (!actions.has(buildActionName)) {

@@ -79,24 +79,53 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
   // --------------------------------------------------------------------------
   // Methods.
 
+  /**
+   * Provide the tasks of all the actions, scripts, and commands.
+   *
+   * @remarks
+   * The tasks are created at the first call after a refresh, and kept
+   * until the next one.
+   *
+   * @param token - Cancels the creation.
+   * @returns The tasks, or an empty array if cancelled.
+   */
   provideTasks(token: vscode.CancellationToken): vscode.Task[] {
     this._tasks ??= this.collectTasks(token)
 
-    return this._tasks
+    return this._tasks ?? []
   }
 
   /**
-   * Resolve a `tasks.json` entry of type `xPack`.
+   * Resolve a `tasks.json` entry of type `xPack`, by creating the task of
+   * the action, script, or command that its definition refers to.
    *
    * @remarks
-   * The tasks are not built from their definitions; VS Code matches the
-   * entry with the tasks returned by `provideTasks()`, and reports it as
-   * not found if none matches.
+   * Only the entries of a workspace folder are resolved. For the others,
+   * and for those that refer to nothing, VS Code is expected to match the
+   * entry with the tasks returned by `provideTasks()`, and to report it
+   * as not found if none matches; this was not confirmed.
    *
-   * @returns Always `undefined`.
+   * @param task - The task of the entry.
+   * @returns A new task with the same definition, or `undefined`.
    */
-  resolveTask(): vscode.Task | undefined {
-    return undefined
+  resolveTask(task: vscode.Task): vscode.Task | undefined {
+    const { scope } = task
+    if (scope === undefined || typeof scope === 'number') {
+      // Global, or the workspace (a `.code-workspace` file).
+      return undefined
+    }
+
+    const runnable = this.manager.data.findRunnable(scope, task.definition)
+    if (runnable === undefined) {
+      this.log.trace('resolveTask(): no match for', task.definition)
+      return undefined
+    }
+
+    const resolvedTask = runnable.createTask()
+    // The API of `resolveTask()` requires the exact same definition
+    // object, not a copy.
+    resolvedTask.definition = task.definition
+    return resolvedTask
   }
 
   // --------------------------------------------------------------------------
@@ -111,16 +140,22 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
 
   // --------------------------------------------------------------------------
 
-  collectTasks(token: vscode.CancellationToken): vscode.Task[] {
-    const tasks: vscode.Task[] = []
-
+  /**
+   * Create the tasks of all the runnable nodes of the data model.
+   *
+   * @param token - Cancels the creation.
+   * @returns The tasks, or `undefined` if cancelled, so that the result
+   * is not kept.
+   */
+  collectTasks(token: vscode.CancellationToken): vscode.Task[] | undefined {
     if (token.isCancellationRequested) {
-      return tasks
+      return undefined
     }
 
-    // Currently there are no additional tasks to create here,
-    // all tasks were created by the manager, copy them here.
-    tasks.push(...this.manager.data.tasks)
+    const tasks = this.manager.data.runnables.map((runnable) =>
+      runnable.createTask()
+    )
+    this.log.trace(`collectTasks(): ${tasks.length.toString()} tasks`)
     return tasks
   }
 

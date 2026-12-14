@@ -179,7 +179,7 @@ export class Commands implements vscode.Disposable {
     const log = this.log
 
     if (treeItem instanceof TreeItemRunnable) {
-      log.trace(treeItem.task.execution)
+      log.trace(treeItem.dataNode.taskDefinition)
       await treeItem.runTask()
     } else {
       log.debug('runTreeItem(): treeItem not runnable')

@@ -38,6 +38,7 @@ import {
   DataNodeConfiguration,
   DataNodePackage,
   DataNodeNpmScript,
+  DataNodeRunnable,
   DataNodeWorkspaceFolder,
   DataNodeXpmCommand,
   InvalidConfiguration,
@@ -332,41 +333,50 @@ export class TreeItemPackage extends TreeItem {
   // --------------------------------------------------------------------------
   // Methods.
 
-  addNpmScript(
-    scriptName: string,
-    scriptValue: string,
-    task: vscode.Task
-  ): TreeItemNpmScript {
-    const treeItem = new TreeItemNpmScript(scriptName, scriptValue, task, this)
+  /**
+   * Add the item of an npm script of the package.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addNpmScript(dataNode: DataNodeNpmScript): TreeItemNpmScript {
+    const treeItem = new TreeItemNpmScript(dataNode, this)
     this.npmScripts.push(treeItem)
     return treeItem
   }
 
-  addNpmCommand(commandName: string, task: vscode.Task): TreeItemNpmCommand {
-    const treeItem = new TreeItemNpmCommand(commandName, task, this)
+  /**
+   * Add the item of an npm command of the package.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addNpmCommand(dataNode: DataNodeNpmCommand): TreeItemNpmCommand {
+    const treeItem = new TreeItemNpmCommand(dataNode, this)
     this.npmCommands.push(treeItem)
     return treeItem
   }
 
-  addXpmAction(
-    actionName: string,
-    actionValue: readonly string[],
-    origin: readonly string[],
-    task: vscode.Task
-  ): TreeItemXpmAction {
-    const treeItem = new TreeItemXpmAction(
-      actionName,
-      actionValue,
-      origin,
-      task,
-      this
-    )
+  /**
+   * Add the item of an xpm action of the package.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addXpmAction(dataNode: DataNodeXpmAction): TreeItemXpmAction {
+    const treeItem = new TreeItemXpmAction(dataNode, this)
     this.xpmActions.push(treeItem)
     return treeItem
   }
 
-  addXpmCommand(commandName: string, task: vscode.Task): TreeItemXpmCommand {
-    const treeItem = new TreeItemXpmCommand(commandName, task, this)
+  /**
+   * Add the item of an xpm command of the package.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addXpmCommand(dataNode: DataNodeXpmCommand): TreeItemXpmCommand {
+    const treeItem = new TreeItemXpmCommand(dataNode, this)
     this.xpmCommands.push(treeItem)
     return treeItem
   }
@@ -387,17 +397,28 @@ export abstract class TreeItemRunnable extends TreeItem {
   // --------------------------------------------------------------------------
   // Members.
 
-  readonly task: vscode.Task
+  /** The node in the data model, which creates the task. */
+  readonly dataNode: DataNodeRunnable
+
+  /** The item of the package, or of the build configuration. */
   readonly parent: TreeItemRunnableParent
 
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(name: string, task: vscode.Task, parent: TreeItemRunnableParent) {
-    super(name, vscode.TreeItemCollapsibleState.None, name)
+  /**
+   * Create the item of a runnable node; the task is created only when
+   * the item is run.
+   *
+   * @param dataNode - The node in the data model.
+   * @param parent - The item of the package, or of the build
+   * configuration.
+   */
+  constructor(dataNode: DataNodeRunnable, parent: TreeItemRunnableParent) {
+    super(dataNode.name, vscode.TreeItemCollapsibleState.None, dataNode.name)
 
     this.parent = parent
-    this.task = task
+    this.dataNode = dataNode
 
     let packageJsonPath = ''
     if (parent.name !== '') {
@@ -451,39 +472,42 @@ export abstract class TreeItemRunnable extends TreeItem {
     return utils.quoteForShell(this.packageItem.dataNode.folderPath)
   }
 
+  /**
+   * Create the task of the item, and run it.
+   *
+   * @returns A promise that resolves when the task is started.
+   */
   async runTask(): Promise<vscode.TaskExecution> {
-    return await vscode.tasks.executeTask(this.task)
+    return await vscode.tasks.executeTask(this.dataNode.createTask())
   }
 }
 
 // ----------------------------------------------------------------------------
 
+/**
+ * The item of an npm script.
+ */
 export class TreeItemNpmScript extends TreeItemRunnable {
-  // --------------------------------------------------------------------------
-  // Members.
-
-  readonly scriptValue: string
-
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(
-    actionName: string,
-    actionValue: string,
-    task: vscode.Task,
-    parent: TreeItemRunnableParent
-  ) {
-    super(actionName, task, parent)
-
-    this.scriptValue = actionValue
+  /**
+   * Create the item of an npm script.
+   *
+   * @param dataNode - The node in the data model.
+   * @param parent - The item of the package, or of the build
+   * configuration.
+   */
+  constructor(dataNode: DataNodeNpmScript, parent: TreeItemRunnableParent) {
+    super(dataNode, parent)
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     this.iconPath = new vscode.ThemeIcon('wrench')
-    this.tooltip = this.scriptValue
+    this.tooltip = dataNode.value
     this.contextValue = 'npmScript'
     this.command = openDefinitionCommand(this.packageItem, [
       'scripts',
-      actionName,
+      dataNode.name,
     ])
   }
 
@@ -495,25 +519,28 @@ export class TreeItemNpmScript extends TreeItemRunnable {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * The item of an npm command, such as `install`.
+ */
 export class TreeItemNpmCommand extends TreeItemRunnable {
-  // --------------------------------------------------------------------------
-  // Members.
-
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(
-    commandName: string,
-    task: vscode.Task,
-    parent: TreeItemRunnableParent
-  ) {
-    super(commandName, task, parent)
+  /**
+   * Create the item of an npm command.
+   *
+   * @param dataNode - The node in the data model.
+   * @param parent - The item of the package, or of the build
+   * configuration.
+   */
+  constructor(dataNode: DataNodeNpmCommand, parent: TreeItemRunnableParent) {
+    super(dataNode, parent)
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     this.iconPath = new vscode.ThemeIcon('wrench-subaction')
     // The only command is `install`; the name is used to copy it.
     this.label = 'Install npm Dependencies'
-    this.tooltip = 'npm ' + commandName
+    this.tooltip = 'npm ' + dataNode.name
     this.contextValue = 'npmCommand'
   }
 
@@ -524,33 +551,30 @@ export class TreeItemNpmCommand extends TreeItemRunnable {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * The item of an xpm action.
+ */
 export class TreeItemXpmAction extends TreeItemRunnable {
-  // --------------------------------------------------------------------------
-  // Members.
-
-  readonly actionValue: readonly string[]
-
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(
-    actionName: string,
-    actionValue: readonly string[],
-    origin: readonly string[],
-    task: vscode.Task,
-    parent: TreeItemRunnableParent
-  ) {
-    super(actionName, task, parent)
-
-    this.actionValue = actionValue
+  /**
+   * Create the item of an xpm action.
+   *
+   * @param dataNode - The node in the data model.
+   * @param parent - The item of the package, or of the build
+   * configuration.
+   */
+  constructor(dataNode: DataNodeXpmAction, parent: TreeItemRunnableParent) {
+    super(dataNode, parent)
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     // xpm actions have a slightly more complicated icon.
     this.iconPath = new vscode.ThemeIcon('tools')
-    this.tooltip = this.actionValue.join('\n')
+    this.tooltip = dataNode.value.join('\n')
     this.contextValue = 'xpmAction'
 
-    this.command = openDefinitionCommand(this.packageItem, origin)
+    this.command = openDefinitionCommand(this.packageItem, dataNode.origin)
   }
 
   get commandLine(): string {
@@ -564,25 +588,28 @@ export class TreeItemXpmAction extends TreeItemRunnable {
 
 // ----------------------------------------------------------------------------
 
+/**
+ * The item of an xpm command, such as `install`.
+ */
 export class TreeItemXpmCommand extends TreeItemRunnable {
-  // --------------------------------------------------------------------------
-  // Members.
-
   // --------------------------------------------------------------------------
   // Constructor.
 
-  constructor(
-    commandName: string,
-    task: vscode.Task,
-    parent: TreeItemRunnableParent
-  ) {
-    super(commandName, task, parent)
+  /**
+   * Create the item of an xpm command.
+   *
+   * @param dataNode - The node in the data model.
+   * @param parent - The item of the package, or of the build
+   * configuration.
+   */
+  constructor(dataNode: DataNodeXpmCommand, parent: TreeItemRunnableParent) {
+    super(dataNode, parent)
 
     // https://code.visualstudio.com/api/references/icons-in-labels#icon-listing
     this.iconPath = new vscode.ThemeIcon('tools')
     // The only command is `install`; the name is used to copy it.
     this.label = 'Install xpm Dependencies'
-    this.tooltip = 'xpm ' + commandName
+    this.tooltip = 'xpm ' + dataNode.name
     this.contextValue = 'xpmCommand'
   }
 
@@ -708,25 +735,26 @@ export class TreeItemConfiguration extends TreeItem {
   // --------------------------------------------------------------------------
   // Methods.
 
-  addXpmAction(
-    actionName: string,
-    actionValue: readonly string[],
-    origin: readonly string[],
-    task: vscode.Task
-  ): TreeItemXpmAction {
-    const treeItem = new TreeItemXpmAction(
-      actionName,
-      actionValue,
-      origin,
-      task,
-      this
-    )
+  /**
+   * Add the item of an xpm action of the build configuration.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addXpmAction(dataNode: DataNodeXpmAction): TreeItemXpmAction {
+    const treeItem = new TreeItemXpmAction(dataNode, this)
     this.xpmActions.push(treeItem)
     return treeItem
   }
 
-  addXpmCommand(commandName: string, task: vscode.Task): TreeItemXpmCommand {
-    const treeItem = new TreeItemXpmCommand(commandName, task, this)
+  /**
+   * Add the item of an xpm command of the build configuration.
+   *
+   * @param dataNode - The node in the data model.
+   * @returns The new item.
+   */
+  addXpmCommand(dataNode: DataNodeXpmCommand): TreeItemXpmCommand {
+    const treeItem = new TreeItemXpmCommand(dataNode, this)
     this.xpmCommands.push(treeItem)
     return treeItem
   }
@@ -1043,11 +1071,7 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemPackage
   ): void {
     dataNodeScripts.forEach((dataNodeNpmScript) => {
-      parentTreeItem.addNpmScript(
-        dataNodeNpmScript.name,
-        dataNodeNpmScript.value,
-        dataNodeNpmScript.task
-      )
+      parentTreeItem.addNpmScript(dataNodeNpmScript)
     })
   }
 
@@ -1056,10 +1080,7 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemPackage
   ): void {
     dataNodeNpmCommands.forEach((dataNodeNpmCommand) => {
-      parentTreeItem.addNpmCommand(
-        dataNodeNpmCommand.name,
-        dataNodeNpmCommand.task
-      )
+      parentTreeItem.addNpmCommand(dataNodeNpmCommand)
     })
   }
 
@@ -1068,12 +1089,7 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemPackage | TreeItemConfiguration
   ): void {
     dataNodeActions.forEach((dataNodeXpmAction) => {
-      parentTreeItem.addXpmAction(
-        dataNodeXpmAction.name,
-        dataNodeXpmAction.value,
-        dataNodeXpmAction.origin,
-        dataNodeXpmAction.task
-      )
+      parentTreeItem.addXpmAction(dataNodeXpmAction)
     })
   }
 
@@ -1082,10 +1098,7 @@ export class XpackTreeDataProvider
     parentTreeItem: TreeItemPackage | TreeItemConfiguration
   ): void {
     dataNodeXpmCommands.forEach((dataNodeXpmCommand) => {
-      parentTreeItem.addXpmCommand(
-        dataNodeXpmCommand.name,
-        dataNodeXpmCommand.task
-      )
+      parentTreeItem.addXpmCommand(dataNodeXpmCommand)
     })
   }
 

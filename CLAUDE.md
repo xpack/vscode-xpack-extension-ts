@@ -117,8 +117,9 @@ triggers `manager.refresh()`.
   runnable: xpm action, xpm command, npm script, npm command). It
   recursively searches for `package.json` files (bounded by
   `xpack.maxSearchDepthLevel` and `xpack.exclude`), parses them through
-  `@xpack/xpm-lib`, and creates the corresponding `vscode.Task` objects.
-  The model is independent of the tree view.
+  `@xpack/xpm-lib`. The tasks are not kept in the model: each runnable
+  node creates its `vscode.Task` with `createTask()` only when it is run,
+  listed, or resolved. The model is independent of the tree view.
 - [src/core/explorer.ts](src/core/explorer.ts) — the `xPackActions`
   tree view. `TreeItem*` classes mirror the `DataNode*` classes; the
   `contextValue` of each item (`package`, `configuration`, `npmScript`,
@@ -132,7 +133,9 @@ triggers `manager.refresh()`.
   `xpack.*` commands: running/copying scripts and actions, and the
   project creation commands (which invoke `xpm init` with templates).
 - [src/core/tasks.ts](src/core/tasks.ts) — the `xPack` task provider;
-  the task definition shape is `XpackTaskDefinition` in
+  it creates the list of tasks on request, and resolves `tasks.json`
+  entries of a workspace folder through `DataModel.findRunnable()`. The
+  task definition shape is `XpackTaskDefinition` in
   [src/core/definitions.ts](src/core/definitions.ts) and must match
   `contributes.taskDefinitions` in `package.json`.
 - [src/core/intellisense.ts](src/core/intellisense.ts) — writes

@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "xPack",
+      "actionName": "build",
+      "buildConfigurationName": "native-cmake-release",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "label": "Build native-cmake-release (inherited action)"
+    },
+    {
+      "type": "xPack",
+      "actionName": "test-native",
+      "label": "Top-level test-native action"
+    },
+    {
+      "type": "xPack",
+      "xpmCommand": "xpm",
+      "buildConfigurationName": "native-cmake-gcc11-debug",
+      "label": "Install the xpm dependencies of native-cmake-gcc11-debug"
+    },
+    {
+      "type": "xPack",
+      "actionName": "no-such-action",
+      "label": "An action that does not exist"
+    }
+  ]
+}
