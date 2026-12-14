@@ -201,17 +201,10 @@ export class ExtensionManager implements vscode.Disposable {
    * Create a new data model and, unless a newer refresh supersedes it,
    * make it the current one and invoke the refresh callbacks.
    *
-   * @param params - The parameters.
-   * @param params.isActivation - Whether this is the refresh made at
-   * activation. Its evaluation does not yield to the event loop, since
-   * while other extensions are activating, yielding delays the refresh
-   * by several seconds. Defaults to `false`.
    * @returns A promise that resolves when the refresh is completed,
    * cancelled, or failed; errors are logged, not propagated.
    */
-  async refresh({
-    isActivation = false,
-  }: { isActivation?: boolean } = {}): Promise<void> {
+  async refresh(): Promise<void> {
     const log = this.log
 
     log.trace('ExtensionManager.refresh()')
@@ -224,10 +217,7 @@ export class ExtensionManager implements vscode.Disposable {
       log.debug('ExtensionManager.refresh() cancel previous')
       data.cancellation.cancel()
     })
-    const data = new DataModel({
-      log: this.log,
-      shouldYield: !isActivation,
-    })
+    const data = new DataModel({ log: this.log })
     this.dataCandidates.add(data)
 
     // Start the tree creation process; it might not be ready

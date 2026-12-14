@@ -106,7 +106,7 @@ export async function activate(
   log.debug(`Features registered in ${formatElapsed(startTime)}`)
 
   // Refresh everything again, when all objects are created.
-  await manager.refresh({ isActivation: true })
+  await manager.refresh()
 
   log.debug(
     `"ilg-vscode.xpack" activation completed in ${formatElapsed(startTime)}`
