@@ -407,3 +407,15 @@ export function testForExclusionPattern(
 }
 
 // ----------------------------------------------------------------------------
+
+/**
+ * Format the time elapsed since a moment, for the log.
+ *
+ * @param startTime - The moment, as returned by `performance.now()`.
+ * @returns The number of milliseconds, rounded, followed by `ms`.
+ */
+export function formatElapsed(startTime: number): string {
+  return `${(performance.now() - startTime).toFixed(0)} ms`
+}
+
+// ----------------------------------------------------------------------------

@@ -64,7 +64,7 @@ export class Hover implements vscode.Disposable {
     const context: vscode.ExtensionContext = manager.vscodeContext
 
     // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('Hover', async () => {
       this._hoverProvider.refresh()
     })
 

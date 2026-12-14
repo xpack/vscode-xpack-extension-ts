@@ -51,7 +51,8 @@ export class ExtensionManager implements vscode.Disposable {
   readonly vscodeContext: vscode.ExtensionContext
   readonly log: Logger
 
-  readonly callbacksRefresh: AsyncVoidFunction[] = []
+  /** The functions called after each refresh, in order, named for the log. */
+  readonly callbacksRefresh: { name: string; func: AsyncVoidFunction }[] = []
 
   data: DataModel
   readonly dataCandidates = new Set<DataModel>()
@@ -185,8 +186,15 @@ export class ExtensionManager implements vscode.Disposable {
     }
   }
 
-  addCallbackRefresh(func: AsyncVoidFunction): void {
-    this.callbacksRefresh.push(func)
+  /**
+   * Add a function to be called after each refresh, when the new data
+   * model is published.
+   *
+   * @param name - The name of the feature, used in the log.
+   * @param func - The function.
+   */
+  addCallbackRefresh(name: string, func: AsyncVoidFunction): void {
+    this.callbacksRefresh.push({ name, func })
   }
 
   /**
@@ -226,6 +234,7 @@ export class ExtensionManager implements vscode.Disposable {
     // before another request comes.
     try {
       await data.createTree()
+      log.debug(`Data model created in ${utils.formatElapsed(startTime)}`)
     } catch (err) {
       // Keep the current data.
       this.dataCandidates.delete(data)
@@ -238,9 +247,7 @@ export class ExtensionManager implements vscode.Disposable {
     // never overlap.
     const publication = this.#publicationQueue.then(async () => {
       await this.#publish(data)
-      log.debug(
-        `Refresh completed in ${(performance.now() - startTime).toFixed(0)} ms`
-      )
+      log.debug(`Refresh completed in ${utils.formatElapsed(startTime)}`)
     })
     this.#publicationQueue = publication.catch((err: unknown) => {
       this.reportError('Refresh', err)
@@ -279,28 +286,37 @@ export class ExtensionManager implements vscode.Disposable {
     // an entry removed by the user is not added again at each refresh.
     if (data.hasXpmPackage && !this.#isNpmExcludeChecked) {
       this.#isNpmExcludeChecked = true
+      const startTime = performance.now()
       await this.updateConfigurationNpmExclude()
+      log.debug(`npm.exclude checked in ${utils.formatElapsed(startTime)}`)
     }
 
     // Use loop, not async Promise.all(), to preserve the order.
-    for (const func of this.callbacksRefresh) {
+    for (const { name, func } of this.callbacksRefresh) {
+      const startTime = performance.now()
       try {
         await func()
       } catch (err) {
         // The failure of one feature must not affect the others.
         this.reportError('Refresh', err)
       }
+      log.debug(`${name} refreshed in ${utils.formatElapsed(startTime)}`)
     }
 
     // Enable the explorer only if there is something to show.
     const isExplorerShown =
       this.data.packages.length > 0 || this.data.problems.length > 0
+    const startTime = performance.now()
     await vscode.commands.executeCommand(
       'setContext',
       'xpack:showScriptExplorer',
       isExplorerShown
     )
-    log.debug('Explorer ' + (isExplorerShown ? 'shown' : 'hidden'))
+    log.debug(
+      'Explorer ' +
+        (isExplorerShown ? 'shown' : 'hidden') +
+        ` in ${utils.formatElapsed(startTime)}`
+    )
   }
 
   // --------------------------------------------------------------------------

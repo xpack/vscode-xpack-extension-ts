@@ -115,7 +115,7 @@ export class Explorer implements vscode.Disposable {
     this._treeDataProvider = new XpackTreeDataProvider(manager)
 
     // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('Explorer', async () => {
       this._treeDataProvider.refresh()
     })
 
@@ -862,9 +862,11 @@ export class XpackTreeDataProvider
    * @returns An array of top nodes.
    */
   private _createTree(): ActionsTree {
+    const startTime = performance.now()
     const tree = this._createPackageTree()
     const active = this._createActiveEntry(tree)
 
+    this.log.debug(`Tree items created in ${utils.formatElapsed(startTime)}`)
     return active === undefined ? tree : [active, ...tree]
   }
 

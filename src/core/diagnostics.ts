@@ -57,7 +57,7 @@ export class Diagnostics implements vscode.Disposable {
     this.#collection = vscode.languages.createDiagnosticCollection('xpack')
 
     // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('Diagnostics', async () => {
       this.refresh()
     })
   }

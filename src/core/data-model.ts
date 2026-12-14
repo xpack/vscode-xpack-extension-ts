@@ -94,6 +94,12 @@ export class DataModel {
   /** The time of the last yield to the event loop. */
   #lastYieldTime: number = performance.now()
 
+  /** The time when `createTree()` started, for the log. */
+  #startTime: number = performance.now()
+
+  /** The number of folders searched, for the log. */
+  #searchedFoldersCount = 0
+
   log: Logger
 
   cancellation: vscode.CancellationTokenSource =
@@ -159,8 +165,18 @@ export class DataModel {
     this.#lastYieldTime = performance.now()
   }
 
+  /**
+   * Format the time elapsed since `createTree()` started, for the log.
+   *
+   * @returns The time, preceded by a plus sign.
+   */
+  #sinceStart(): string {
+    return `+${utils.formatElapsed(this.#startTime)}`
+  }
+
   async createTree(): Promise<void> {
     const log = this.log
+    this.#startTime = performance.now()
     if (vscode.workspace.workspaceFolders != null) {
       const filteredWorkspaces = vscode.workspace.workspaceFolders.filter(
         (workspaceFolder) => workspaceFolder.uri.scheme === 'file'
@@ -189,6 +205,10 @@ export class DataModel {
       if (!this.cancellation.token.isCancellationRequested) {
         await Promise.all(promises)
       }
+      log.debug(
+        `Search completed at ${this.#sinceStart()}, ` +
+          `${this.#searchedFoldersCount.toString()} folders`
+      )
 
       // The folders are scanned in parallel, so the packages are added
       // in the order of completion; sort them to keep the tree stable.
@@ -222,6 +242,7 @@ export class DataModel {
     if (this.cancellation.token.isCancellationRequested) {
       return
     }
+    this.#searchedFoldersCount++
 
     // As for `npm.exclude`, the patterns are matched against the absolute
     // path of each folder, and exclude only its own `package.json`, not
@@ -318,15 +339,26 @@ export class DataModel {
       log,
       packageFolderPath: folderPath,
     })
+    const readStartTime = performance.now()
     const originalJsonPackage = await xpmPackage.readPackageDotJson()
     if (originalJsonPackage === undefined) {
       await this.#checkPackageJson(folderPath)
       return
     }
 
+    log.debug(
+      `${folderPath}: package.json read in ` +
+        `${utils.formatElapsed(readStartTime)}, at ${this.#sinceStart()}`
+    )
+
     // Evaluate a copy without the sections of the wrong type.
+    const prepareStartTime = performance.now()
     const { jsonPackage, removedNames } =
       utils.removeInvalidSections(originalJsonPackage)
+    log.debug(
+      `${folderPath}: package.json prepared in ` +
+        utils.formatElapsed(prepareStartTime)
+    )
     xpmPackage.jsonPackage = jsonPackage
     removedNames.forEach((name) => {
       const message = `"${name}" ignored, not a JSON object`
@@ -423,7 +455,8 @@ export class DataModel {
           }
           log.debug(
             `${folderPath}: xpm actions and build configurations ` +
-              `evaluated in ${(performance.now() - startTime).toFixed(0)} ms`
+              `evaluated in ${utils.formatElapsed(startTime)}, ` +
+              `at ${this.#sinceStart()}`
           )
         }
       }

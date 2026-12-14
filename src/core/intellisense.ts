@@ -103,7 +103,7 @@ export class IntelliSense implements vscode.Disposable {
 
     // const log = this.log
 
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('IntelliSense', async () => {
       await this.refresh()
     })
 

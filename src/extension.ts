@@ -30,7 +30,7 @@ import { Explorer } from './core/explorer.js'
 import { StatusBar } from './core/status-bar.js'
 import { IntelliSense } from './core/intellisense.js'
 import { LogLevelKey } from './core/definitions.js'
-import { toLoggerLevel } from './functions/utils.js'
+import { formatElapsed, toLoggerLevel } from './functions/utils.js'
 
 // ----------------------------------------------------------------------------
 
@@ -48,6 +48,8 @@ let _manager: ExtensionManager | undefined
 export async function activate(
   context: vscode.ExtensionContext
 ): Promise<void> {
+  const startTime = performance.now()
+
   const loglevel = vscode.workspace
     .getConfiguration('xpack')
     .get<LogLevelKey>('loggingLevel', 'info')
@@ -101,10 +103,14 @@ export async function activate(
 
   intelliSense.registerCompileCommandsJsonWatchers()
 
+  log.debug(`Features registered in ${formatElapsed(startTime)}`)
+
   // Refresh everything again, when all objects are created.
   await manager.refresh({ isActivation: true })
 
-  log.debug('"ilg-vscode.xpack" activation completed')
+  log.debug(
+    `"ilg-vscode.xpack" activation completed in ${formatElapsed(startTime)}`
+  )
 }
 
 /**

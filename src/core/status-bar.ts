@@ -176,7 +176,7 @@ export class StatusBar implements vscode.Disposable {
     }
 
     // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('Status bar', async () => {
       this.refresh()
     })
   }

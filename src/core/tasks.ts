@@ -65,7 +65,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
     const log = this.log
 
     // eslint-disable-next-line @typescript-eslint/require-await
-    manager.addCallbackRefresh(async () => {
+    manager.addCallbackRefresh('Tasks', async () => {
       this.refresh()
     })
 
