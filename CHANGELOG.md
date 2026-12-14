@@ -8,6 +8,19 @@ and close existing issues and pull requests.
 
 ## 2026-12-14
 
+- 45f199f add debug timings to the task provider
+- 2800658 #125: yield during the evaluation at activation too
+- ea9f6be #125: show the tree before updating IntelliSense
+- bc5cd27 add debug timings to the activation and refresh
+- 72ee336 #124: substitute the action commands on demand
+- 72c2942 #123: create the tasks only when needed
+- b45a4f3 2.0.0
+- 9786029 update the manual in the README
+- 732dc45 #122: add a Run button
+- f515c29 #122: follow the status bar in IntelliSense
+- a8ff326 add a sample project for manual testing
+- 66f0f01 move the instructions to CLAUDE.md
+- dbc874f prepare v2.0.0
 - v2.0.0 prepared
 - a9c4b5d add the first design review report
 - fb5fd34 #122: add status bar build, clean, test

@@ -486,7 +486,7 @@ or compatible servers.
 
 ## Release Notes
 
-The latest release is **v2.0.0**, which,
+The latest release is **v2.1.0**, which,
 according to [semantic versioning](https://semver.org) rules,
 means it is in the _production_ phase.
 
