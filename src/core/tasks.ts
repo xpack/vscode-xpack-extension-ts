@@ -28,6 +28,8 @@ import { Logger } from '@xpack/logger'
 
 import { ExtensionManager } from './manager.js'
 
+import * as utils from '../functions/utils.js'
+
 // ----------------------------------------------------------------------------
 
 export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
@@ -125,6 +127,7 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
     // The API of `resolveTask()` requires the exact same definition
     // object, not a copy.
     resolvedTask.definition = task.definition
+    this.log.debug(`Task resolved: ${resolvedTask.name}`)
     return resolvedTask
   }
 
@@ -152,10 +155,14 @@ export class TaskProvider implements vscode.TaskProvider, vscode.Disposable {
       return undefined
     }
 
+    const startTime = performance.now()
     const tasks = this.manager.data.runnables.map((runnable) =>
       runnable.createTask()
     )
-    this.log.trace(`collectTasks(): ${tasks.length.toString()} tasks`)
+    this.log.debug(
+      `${tasks.length.toString()} tasks created in ` +
+        utils.formatElapsed(startTime)
+    )
     return tasks
   }
 
