@@ -407,7 +407,7 @@ project template available from:
 
 ## Release Notes
 
-The latest release is **v1.2.4**, which,
+The latest release is **v2.0.0**, which,
 according to [semantic versioning](https://semver.org) rules,
 means it is in the _production_ phase.
 

@@ -6,8 +6,99 @@ Please check
 [GitHub](https://github.com/xpack/vscode-xpack-extension-ts/issues/)
 and close existing issues and pull requests.
 
+## 2026-12-14
+
+- v2.0.0 prepared
+- a9c4b5d add the first design review report
+- fb5fd34 #122: add status bar build, clean, test
+- 51ad684 #120: make the C/C++ extension optional
+- 12c02fa #119: locate actions and build configurations
+- 3110f65 bump @xpack/xpm-lib to 6.0.0
+
+## 2026-12-13
+
+- 9a4ea37 remove stale entries from .vscodeignore
+- b6c28b7 #117: remove the test script from the example
+- 2e8b21a #116: hide empty workspace folders in the view
+- edfc3a2 #115: do not change the caller's arguments
+- 5968315 #114: add an edge cases sample workspace
+- d39265c #113: document how the build folder is found
+- 7ca05a8 #112: make contribution strings consistent
+- 30eaba4 #111: correct statements in the README
+- edb6437 #110: describe the use of the extension
+- 3cc423e #109: retitle the click command of install items
+- f35cea7 #108: update stale comments
+- 2347498 #107: fix spelling mistakes
+- d497908 #106: narrow caught errors instead of casting
+- 835fa71 #105: collect promises with map()
+- 9a76282 #104: make fields assigned once readonly
+- da2af11 #103: make isJsonObject() a type predicate
+- 3a2a135 #102: merge duplicated tree and task code
+- 9c9954a #101: copy --config for configuration installs
+- a912d2e #100: merge the run and copy handlers
+- 97b40bf #99: pass createTask() a single object
+- a883080 #98: rename methods after their effect
+- 1e48bcf #97: label the install tasks by their tool
+- fde87cd #93: correct the values of xpmCommand
+- e8aed6a #96: use clearer and consistent names
+- 4f40486 #95: keep the disposables in one list
+- 5ad25f5 #94: remove unused code
+- 8e84a6e #93: describe the task definition properties
+- 561214c #92: hide xpm install for inherited actions
+- cea3d1a #91: attach $gcc to the xpm action tasks
+- 01074b3 #90: open package.json at the definition
+- fb8d413 #89: clarify the setting descriptions
+- 162d8f3 #88: write npm.exclude to the workspace only
+- 2c3a288 #87: hide tree item commands from the palette
+- fc52774 #86: show package.json problems in the UI
+- 13d2999 #85: declare workspace capabilities
+- 18801e8 #84: limit activation and npm.exclude changes
+- 4437677 #83: debounce package.json refreshes
+- e754b08 #82: do not fail activation on npm.exclude
+- fd359ff #81: apply setting changes without reloading
+- 55c40fb #80: make xpack.exclude behave as npm.exclude
+- 0721ee2 #79: keep hand-written C/C++ configurations
+- 7d1ddb4 #78: write IntelliSense file per workspace folder
+- f227fcb #77: track all compile_commands.json changes
+- fb0fd08 #76: keep line endings in c_cpp_properties.json
+- 2cb9bd6 #75: warn about an xpack value of the wrong type
+- de54fe9 #74: wait for xpm init before opening projects
+- 8fab3bd #73: quote names and paths in command lines
+- dff417c #72: do not throw from resolveTask()
+- 8d2d19b #71: remove the package.json editing commands
+- cf35783 #70: validate new configuration and action names
+- 1a62224 #69: report errors from commands and watchers
+- 69d68ef #68: release resources at deactivation
+- 38c51cc #67: do not use disposed models and tree items
+- 9098ee6 #66: ignore sections that are not JSON objects
+- 93d23f1 #65: isolate invalid build configurations
+- a910851 #64: warn about unreadable package.json files
+- dba300e #63: continue the search after a bad folder
+- 4af4419 #62: sort the packages in the tree view
+
+## 2026-11-10
+
+- 5a8fa7e skills: add design-review and align the reviews
+- eb58704 #61: preserve formatting of package.json edits
+- 6bb2bd0 #41: preserve indentation in c_cpp_properties.json
+- d81f65b refresh-performance.md: record #60 and open items
+- 04b48e2 #60: yield to the event loop during evaluation
+- 7014156 refresh-performance.md: update with measurements
+- 0c0fe51 create-github-issue: use version milestones
+- 839f0d0 #59: log the refresh and evaluation durations
+- 694e119 #58: write c_cpp_properties.json only on change
+- 908f622 #56: send the log to an Output channel
+- 784995d #57: map the warning logging level to warn
+
+## 2026-11-09
+
+- 116e8c1 copilot & claude updates
+- fcc3f31 move READMEs to maintainer/docs
+
 ## 2026-08-05
 
+- 9dd3f37 1.2.4
+- b186b62 prepare v1.2.4
 * v1.2.4 prepared
 * c47ddb2 fix the missing require()
 * f7b61ae 1.2.3
