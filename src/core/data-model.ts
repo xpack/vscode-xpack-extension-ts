@@ -366,7 +366,8 @@ export class DataModel {
           })
         }
 
-        if (xpmPackage.isXpmPackage()) {
+        // The second test only informs the compiler.
+        if (xpmPackage.isXpmPackage() && jsonPackage.xpack !== undefined) {
           this.addXpmCommands({
             fromJson: jsonPackage.xpack,
             parent: dataNodePackage,
@@ -1074,7 +1075,7 @@ export class DataNodePackage extends DataNode {
     task,
   }: {
     name: string
-    value: string[]
+    value: readonly string[]
     task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeXpmAction = new DataNodeXpmAction({
@@ -1189,7 +1190,7 @@ export class DataNodeConfiguration extends DataNode {
     task,
   }: {
     name: string
-    value: string[]
+    value: readonly string[]
     task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeAction = new DataNodeXpmAction({
@@ -1294,7 +1295,7 @@ export class DataNodeXpmAction extends DataNodeRunnable {
    * The action value is always normalised to an array of commands,
    * and has all substitutions performed.
    */
-  readonly value: string[]
+  readonly value: readonly string[]
 
   // --------------------------------------------------------------------------
   // Constructor.
@@ -1307,7 +1308,7 @@ export class DataNodeXpmAction extends DataNodeRunnable {
     log,
   }: {
     name: string
-    value: string[]
+    value: readonly string[]
     task: vscode.Task
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger

@@ -36,7 +36,7 @@
   "homepage": "https://github.com/xpack/vscode-xpack-extension-ts/blob/master/README.md",
   "dependencies": {
     "@xpack/logger": "^6.0.0",
-    "@xpack/xpm-lib": "^5.0.0",
+    "@xpack/xpm-lib": "^6.0.0",
     "comment-json": "^5.0.0",
     "jsonc-parser": "^3.3.1",
     "minimatch": "^10.2.6",

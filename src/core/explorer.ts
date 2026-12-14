@@ -275,7 +275,7 @@ export class TreeItemPackage extends TreeItem {
 
   addXpmAction(
     actionName: string,
-    actionValue: string[],
+    actionValue: readonly string[],
     task: vscode.Task
   ): TreeItemXpmAction {
     const treeItem = new TreeItemXpmAction(actionName, actionValue, task, this)
@@ -457,14 +457,14 @@ export class TreeItemXpmAction extends TreeItemRunnable {
   // --------------------------------------------------------------------------
   // Members.
 
-  readonly actionValue: string[]
+  readonly actionValue: readonly string[]
 
   // --------------------------------------------------------------------------
   // Constructor.
 
   constructor(
     actionName: string,
-    actionValue: string[],
+    actionValue: readonly string[],
     task: vscode.Task,
     parent: TreeItemRunnableParent
   ) {
@@ -587,8 +587,7 @@ export class TreeItemConfiguration extends TreeItem {
     this.dataNode = dataNode
     this.parent = parent
 
-    const jsonPackage: xpmLib.JsonXpmPackage = parent.dataNode
-      .jsonPackage as xpmLib.JsonXpmPackage
+    const jsonPackage: xpmLib.JsonXpmPackage = parent.dataNode.jsonPackage
     const jsonPackageName: string = jsonPackage.name ?? 'name?'
     const jsonPackageVersion: string = jsonPackage.version ?? 'version?'
 
@@ -623,7 +622,7 @@ export class TreeItemConfiguration extends TreeItem {
 
   addXpmAction(
     actionName: string,
-    actionValue: string[],
+    actionValue: readonly string[],
     task: vscode.Task
   ): TreeItemXpmAction {
     const treeItem = new TreeItemXpmAction(actionName, actionValue, task, this)
