@@ -394,6 +394,12 @@ export class IntelliSense implements vscode.Disposable {
    * Create the list of C/C++ configurations, one for each visible xpm
    * build configuration of the packages in the workspace folder.
    *
+   * @remarks
+   * The `compile_commands.json` files are checked in parallel: awaited
+   * one after the other, each check waits behind the other extensions
+   * while they are activating, which delayed the activation by seconds
+   * for a package with hundreds of build configurations.
+   *
    * @param dataNodeWorkspaceFolder - The workspace folder.
    * @param oldConfigurations - The entries currently in the file, reused
    * when their names match.
@@ -406,76 +412,76 @@ export class IntelliSense implements vscode.Disposable {
   ): Promise<JsonCCppPropertiesConfiguration[]> {
     const log = this.log
 
-    const newConfigurations: JsonCCppPropertiesConfiguration[] = []
+    const newConfigurations = dataNodeWorkspaceFolder.packages.flatMap(
+      (dataNodePackage) =>
+        dataNodePackage.xpmConfigurations.map((dataNodeConfiguration) => {
+          const globalConfigurationName = this.cppConfigurationName(
+            dataNodePackage.name,
+            dataNodeConfiguration.name
+          )
+          log.trace(`c/c++ configuration name: ${globalConfigurationName}`)
 
-    for (const childDataNodePackage of dataNodeWorkspaceFolder.packages) {
-      // eslint-disable-next-line max-len
-      for (const dataNodeConfiguration of childDataNodePackage.xpmConfigurations) {
-        const globalConfigurationName = this.cppConfigurationName(
-          childDataNodePackage.name,
-          dataNodeConfiguration.name
-        )
+          // First try to identify an existing configuration;
+          // if not found, create a new empty one.
+          const jsonConfiguration = this.findOrCreateCppConfiguration(
+            globalConfigurationName,
+            oldConfigurations
+          )
 
-        log.trace(`c/c++ configuration name: ${globalConfigurationName}`)
+          // Get the variable value (via substitutions).
+          const { buildFolderRelativePath } = dataNodeConfiguration
 
-        // First try to identify an existing configuration;
-        // if not found, create a new empty one.
-        const currentJsonConfiguration = this.findOrCreateCppConfiguration(
-          globalConfigurationName,
-          oldConfigurations
-        )
-        newConfigurations.push(currentJsonConfiguration)
+          // Based on feedback and tests, the dependency on CMake seems no
+          // longer necessary and was disabled, at least until a proper
+          // `ilg-vscode.xpack` provider will be added.
+          /*
+          if (jsonConfiguration.configurationProvider === undefined) {
+            // Configure the provider to the CMake one for now.
+            jsonConfiguration.configurationProvider =
+            'ms-vscode.cmake-tools' // 'ilg-vscode.xpack'
+          }
+          */
 
-        // Get the variable value (via substitutions).
-        const buildFolderRelativePath =
-          dataNodeConfiguration.buildFolderRelativePath
+          return {
+            jsonConfiguration,
+            // Use relative paths.
+            compileCommandsValue: path.join(
+              '$' + '{workspaceFolder}',
+              dataNodePackage.name, // May be empty
+              buildFolderRelativePath,
+              'compile_commands.json'
+            ),
+            compileCommandsFilePath: path.join(
+              dataNodePackage.folderPath,
+              buildFolderRelativePath,
+              'compile_commands.json'
+            ),
+          }
+        })
+    )
 
-        // Use relative paths.
-        const newBaseFolderPath = '$' + '{workspaceFolder}'
-
-        const compileCommandsValue = path.join(
-          newBaseFolderPath,
-          childDataNodePackage.name, // May be empty
-          buildFolderRelativePath,
-          'compile_commands.json'
-        )
-
-        const compileCommandsFileAbsolutePath = path.join(
-          childDataNodePackage.folderPath,
-          buildFolderRelativePath,
-          'compile_commands.json'
-        )
-
-        // Based on feedback and tests, the dependency on CMake seems no
-        // longer necessary and was disabled, at least until a proper
-        // `ilg-vscode.xpack` provider will be added.
-        /*
-        if (currentJsonConfiguration.configurationProvider === undefined) {
-          // Configure the provider to the CMake one for now.
-          currentJsonConfiguration.configurationProvider =
-          'ms-vscode.cmake-tools' // 'ilg-vscode.xpack'
+    await Promise.all(
+      newConfigurations.map(
+        async ({
+          jsonConfiguration,
+          compileCommandsValue,
+          compileCommandsFilePath,
+        }) => {
+          if (await utils.pathExists(compileCommandsFilePath)) {
+            // If the file exists, configure the path to it.
+            jsonConfiguration.compileCommands = compileCommandsValue
+          } else {
+            // The `compile_commands.json` file does not exist yet,
+            // ensure that this property is not set, to avoid an
+            // warning from the C/C++ extension.
+            delete jsonConfiguration.compileCommands
+          }
+          log.trace(`c/c++ compileCommands: ${compileCommandsValue}`)
         }
-        */
+      )
+    )
 
-        try {
-          // Will throw if the file does not exists.
-          await fs.stat(compileCommandsFileAbsolutePath)
-
-          // If the file exists, configure the path to it.
-          currentJsonConfiguration.compileCommands = compileCommandsValue
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (err) {
-          // The `compile_commands.json` file does not exist yet,
-          // ensure that this property is not set, to avoid an
-          // warning from the C/C++ extension.
-          delete currentJsonConfiguration.compileCommands
-        }
-
-        log.trace(`c/c++ compileCommands: ${compileCommandsValue}`)
-      }
-    }
-
-    return newConfigurations
+    return newConfigurations.map(({ jsonConfiguration }) => jsonConfiguration)
   }
 
   /**

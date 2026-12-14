@@ -282,6 +282,27 @@ export class ExtensionManager implements vscode.Disposable {
     // If no one requested this token cancellation, it is the winner.
     this.data = data
 
+    // Enable the explorer only if there is something to show. Started
+    // before the callbacks, and not awaited until after them, so that
+    // the view is not hidden while a slow callback, such as the update
+    // of `c_cpp_properties.json`, runs; the tree items are created from
+    // the new model when the view asks for them.
+    const isExplorerShown = data.packages.length > 0 || data.problems.length > 0
+    const contextStartTime = performance.now()
+    const contextUpdate = Promise.resolve(
+      vscode.commands.executeCommand(
+        'setContext',
+        'xpack:showScriptExplorer',
+        isExplorerShown
+      )
+    ).then(() => {
+      log.debug(
+        'Explorer ' +
+          (isExplorerShown ? 'shown' : 'hidden') +
+          ` in ${utils.formatElapsed(contextStartTime)}`
+      )
+    })
+
     // Change the settings only for xpm projects, and only once, so that
     // an entry removed by the user is not added again at each refresh.
     if (data.hasXpmPackage && !this.#isNpmExcludeChecked) {
@@ -303,20 +324,7 @@ export class ExtensionManager implements vscode.Disposable {
       log.debug(`${name} refreshed in ${utils.formatElapsed(startTime)}`)
     }
 
-    // Enable the explorer only if there is something to show.
-    const isExplorerShown =
-      this.data.packages.length > 0 || this.data.problems.length > 0
-    const startTime = performance.now()
-    await vscode.commands.executeCommand(
-      'setContext',
-      'xpack:showScriptExplorer',
-      isExplorerShown
-    )
-    log.debug(
-      'Explorer ' +
-        (isExplorerShown ? 'shown' : 'hidden') +
-        ` in ${utils.formatElapsed(startTime)}`
-    )
+    await contextUpdate
   }
 
   // --------------------------------------------------------------------------
