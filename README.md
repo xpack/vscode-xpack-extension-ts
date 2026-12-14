@@ -82,9 +82,10 @@ exclusions are configurable (see [Settings](#settings)).
 
 The packages are shown in the **xpm Actions & npm Scripts** view, in
 the Explorer side bar; the view is present only when there is something
-to show. Click a script or an action to see its definition in
-`package.json`, and use the button on its line to run it. The context
-menu also copies the equivalent command line, for use in a terminal.
+to show. Click a script, an action, or a build configuration to see its
+definition in `package.json`, and use the button on the line of a script
+or action to run it. The context menu also copies the equivalent command
+line, for use in a terminal.
 
 Packages with dependencies also have entries to install them.
 

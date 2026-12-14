@@ -159,6 +159,25 @@ export class TreeItem extends vscode.TreeItem {
   }
 }
 
+/**
+ * Create the command which shows where an item is defined.
+ *
+ * @param packageItem - The item of the package that defines it.
+ * @param jsonPath - The names of the properties of `package.json` that
+ * lead to the definition.
+ * @returns The command to run when the item is clicked.
+ */
+function openDefinitionCommand(
+  packageItem: TreeItemPackage,
+  jsonPath: readonly string[]
+): vscode.Command {
+  return {
+    title: 'Open Definition',
+    command: 'xpack.openDefinition',
+    arguments: [packageItem.packageJsonPath, jsonPath],
+  }
+}
+
 // ----------------------------------------------------------------------------
 
 export class TreeItemWorkspaceFolder extends TreeItem {
@@ -276,9 +295,16 @@ export class TreeItemPackage extends TreeItem {
   addXpmAction(
     actionName: string,
     actionValue: readonly string[],
+    origin: readonly string[],
     task: vscode.Task
   ): TreeItemXpmAction {
-    const treeItem = new TreeItemXpmAction(actionName, actionValue, task, this)
+    const treeItem = new TreeItemXpmAction(
+      actionName,
+      actionValue,
+      origin,
+      task,
+      this
+    )
     this.xpmActions.push(treeItem)
     return treeItem
   }
@@ -369,20 +395,6 @@ export abstract class TreeItemRunnable extends TreeItem {
     return utils.quoteForShell(this.packageItem.dataNode.folderPath)
   }
 
-  /**
-   * Make a click on the item show where it is defined.
-   *
-   * @param jsonPaths - The possible locations in `package.json`, in the
-   * order of preference.
-   */
-  protected openDefinitionOnClick(jsonPaths: string[][]): void {
-    this.command = {
-      title: 'Open Definition',
-      command: 'xpack.openDefinition',
-      arguments: [this.packageItem.packageJsonPath, jsonPaths],
-    }
-  }
-
   async runTask(): Promise<vscode.TaskExecution> {
     return await vscode.tasks.executeTask(this.task)
   }
@@ -413,7 +425,10 @@ export class TreeItemNpmScript extends TreeItemRunnable {
     this.iconPath = new vscode.ThemeIcon('wrench')
     this.tooltip = this.scriptValue
     this.contextValue = 'npmScript'
-    this.openDefinitionOnClick([['scripts', actionName]])
+    this.command = openDefinitionCommand(this.packageItem, [
+      'scripts',
+      actionName,
+    ])
   }
 
   get commandLine(): string {
@@ -465,6 +480,7 @@ export class TreeItemXpmAction extends TreeItemRunnable {
   constructor(
     actionName: string,
     actionValue: readonly string[],
+    origin: readonly string[],
     task: vscode.Task,
     parent: TreeItemRunnableParent
   ) {
@@ -478,14 +494,7 @@ export class TreeItemXpmAction extends TreeItemRunnable {
     this.tooltip = this.actionValue.join('\n')
     this.contextValue = 'xpmAction'
 
-    // An inherited action is not in its configuration, and a name
-    // generated from a template is not in the file at all.
-    const configurationPath = ['xpack', 'buildConfigurations', parent.name]
-    this.openDefinitionOnClick(
-      parent instanceof TreeItemConfiguration
-        ? [[...configurationPath, 'actions', actionName], configurationPath]
-        : [['xpack', 'actions', actionName]]
-    )
+    this.command = openDefinitionCommand(this.packageItem, origin)
   }
 
   get commandLine(): string {
@@ -559,6 +568,7 @@ export class TreeItemInvalidConfiguration extends TreeItem {
     this.tooltip = invalidConfiguration.errorMessage
     this.contextValue = 'invalidConfiguration'
     this.description = 'invalid'
+    this.command = openDefinitionCommand(parent, invalidConfiguration.origin)
   }
 }
 
@@ -599,6 +609,7 @@ export class TreeItemConfiguration extends TreeItem {
       `of the '${jsonPackageName}@${jsonPackageVersion}' xpm package`
     this.contextValue = 'configuration'
     this.description = `(${jsonPackageName})`
+    this.command = openDefinitionCommand(parent, dataNode.origin)
 
     if (dataNode.errorMessage !== undefined) {
       this.iconPath = new vscode.ThemeIcon('error')
@@ -623,9 +634,16 @@ export class TreeItemConfiguration extends TreeItem {
   addXpmAction(
     actionName: string,
     actionValue: readonly string[],
+    origin: readonly string[],
     task: vscode.Task
   ): TreeItemXpmAction {
-    const treeItem = new TreeItemXpmAction(actionName, actionValue, task, this)
+    const treeItem = new TreeItemXpmAction(
+      actionName,
+      actionValue,
+      origin,
+      task,
+      this
+    )
     this.xpmActions.push(treeItem)
     return treeItem
   }
@@ -895,6 +913,7 @@ export class XpackTreeDataProvider
       parentTreeItem.addXpmAction(
         dataNodeXpmAction.name,
         dataNodeXpmAction.value,
+        dataNodeXpmAction.origin,
         dataNodeXpmAction.task
       )
     })

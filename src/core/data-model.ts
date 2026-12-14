@@ -40,6 +40,9 @@ export interface InvalidConfiguration {
 
   /** The reason why it could not be evaluated. */
   errorMessage: string
+
+  /** The JSON path of the definition in `package.json`. */
+  origin: readonly string[]
 }
 
 // ----------------------------------------------------------------------------
@@ -608,6 +611,7 @@ export class DataModel {
       parent.addXpmAction({
         name: actionName,
         value: action.commands,
+        origin: action.origin,
         task,
       })
 
@@ -653,6 +657,7 @@ export class DataModel {
       parent.addXpmAction({
         name: actionName,
         value: action.commands,
+        origin: action.origin,
         task,
       })
 
@@ -674,6 +679,12 @@ export class DataModel {
       log.trace(buildConfigurationName)
 
       let dataNodeConfiguration: DataNodeConfiguration | undefined
+      // Replaced by the exact one, which differs for templates.
+      let origin: readonly string[] = [
+        'xpack',
+        'buildConfigurations',
+        buildConfigurationName,
+      ]
       try {
         const hidden = liquidDataModel.buildConfigurations.isHidden(
           buildConfigurationName
@@ -690,11 +701,13 @@ export class DataModel {
         const buildConfiguration = liquidDataModel.buildConfigurations.get(
           buildConfigurationName
         )
+        origin = buildConfiguration.origin
         await buildConfiguration.initialise()
 
         dataNodeConfiguration = parent.addConfiguration({
           name: buildConfigurationName,
           buildFolderRelativePath: buildConfiguration.buildFolderRelativePath,
+          origin,
         })
 
         await this.addXpmBuildConfigurationActions({
@@ -717,6 +730,7 @@ export class DataModel {
           parent.invalidConfigurations.push({
             name: buildConfigurationName,
             errorMessage,
+            origin,
           })
           continue
         }
@@ -1072,15 +1086,18 @@ export class DataNodePackage extends DataNode {
   addXpmAction({
     name,
     value,
+    origin,
     task,
   }: {
     name: string
     value: readonly string[]
+    origin: readonly string[]
     task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeXpmAction = new DataNodeXpmAction({
       name,
       value,
+      origin,
       task,
       parent: this,
       log: this.log,
@@ -1111,14 +1128,17 @@ export class DataNodePackage extends DataNode {
   addConfiguration({
     name,
     buildFolderRelativePath,
+    origin,
   }: {
     name: string
     buildFolderRelativePath: string
+    origin: readonly string[]
   }): DataNodeConfiguration {
     const dataNodeConfiguration = new DataNodeConfiguration({
       name,
       parent: this,
       buildFolderRelativePath,
+      origin,
       log: this.log,
     })
 
@@ -1152,6 +1172,12 @@ export class DataNodeConfiguration extends DataNode {
 
   readonly buildFolderRelativePath: string
 
+  /**
+   * The JSON path of the definition in `package.json`; for a generated
+   * configuration it leads to the template.
+   */
+  readonly origin: readonly string[]
+
   // --------------------------------------------------------------------------
   // Constructor.
 
@@ -1159,17 +1185,20 @@ export class DataNodeConfiguration extends DataNode {
     name,
     parent,
     buildFolderRelativePath,
+    origin,
     log,
   }: {
     name: string
     parent: DataNodePackage
     buildFolderRelativePath: string
+    origin: readonly string[]
     log: Logger
   }) {
     super({ name, log })
     this.parent = parent
 
     this.buildFolderRelativePath = buildFolderRelativePath
+    this.origin = origin
 
     log.trace(`${DataNodeConfiguration.name}(${this.name})`)
   }
@@ -1187,15 +1216,18 @@ export class DataNodeConfiguration extends DataNode {
   addXpmAction({
     name,
     value,
+    origin,
     task,
   }: {
     name: string
     value: readonly string[]
+    origin: readonly string[]
     task: vscode.Task
   }): DataNodeXpmAction {
     const dataNodeAction = new DataNodeXpmAction({
       name,
       value,
+      origin,
       task,
       parent: this,
       log: this.log,
@@ -1297,18 +1329,27 @@ export class DataNodeXpmAction extends DataNodeRunnable {
    */
   readonly value: readonly string[]
 
+  /**
+   * The JSON path of the definition in `package.json`. For an inherited
+   * action it is in another build configuration, and for a generated one
+   * it leads to the template.
+   */
+  readonly origin: readonly string[]
+
   // --------------------------------------------------------------------------
   // Constructor.
 
   constructor({
     name,
     value,
+    origin,
     task,
     parent,
     log,
   }: {
     name: string
     value: readonly string[]
+    origin: readonly string[]
     task: vscode.Task
     parent: DataNodeConfiguration | DataNodePackage
     log: Logger
@@ -1316,6 +1357,7 @@ export class DataNodeXpmAction extends DataNodeRunnable {
     super({ name, task, parent, log })
 
     this.value = value
+    this.origin = origin
 
     log.trace(`${DataNodeXpmAction.name}(${this.name})`)
   }

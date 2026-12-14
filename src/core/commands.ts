@@ -113,8 +113,8 @@ export class Commands implements vscode.Disposable {
         'xpack.openDefinition',
         manager.guard(
           'Command xpack.openDefinition',
-          (packageJsonPath: string, jsonPaths: string[][]) =>
-            this.openDefinition(packageJsonPath, jsonPaths)
+          (packageJsonPath: string, jsonPath: string[]) =>
+            this.openDefinition(packageJsonPath, jsonPath)
         )
       )
     )
@@ -140,18 +140,18 @@ export class Commands implements vscode.Disposable {
    * that it is right even if the file changed since the last refresh.
    *
    * @param packageJsonPath - The absolute path of the file.
-   * @param jsonPaths - The possible locations, in the order of
-   * preference; if none is found, the file is only opened.
+   * @param jsonPath - The names of the properties that lead to the
+   * definition; if it is not found, the file is only opened.
    * @returns A promise that resolves when the file is shown.
    */
   async openDefinition(
     packageJsonPath: string,
-    jsonPaths: string[][]
+    jsonPath: string[]
   ): Promise<void> {
     const document = await vscode.workspace.openTextDocument(
       vscode.Uri.file(packageJsonPath)
     )
-    const found = utils.findJsonProperty(document.getText(), jsonPaths)
+    const found = utils.findJsonProperty(document.getText(), jsonPath)
     const selection =
       found === undefined
         ? undefined

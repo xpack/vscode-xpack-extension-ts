@@ -377,29 +377,26 @@ export function getExcludePatterns(
  * Find where a property is defined in a JSON text.
  *
  * @param text - The content of the file.
- * @param jsonPaths - The names of the properties that lead to the
- * definition, in the order of preference.
- * @returns The position of the name of the first property found, with
- * the quotes, or `undefined` if none of them is in the text.
+ * @param jsonPath - The names of the properties that lead to the
+ * definition.
+ * @returns The position of the name of the property, with the quotes, or
+ * `undefined` if it is not in the text.
  */
 export function findJsonProperty(
   text: string,
-  jsonPaths: string[][]
+  jsonPath: string[]
 ): { offset: number; length: number } | undefined {
   const root = parseTree(text)
   if (root === undefined) {
     return undefined
   }
 
-  for (const jsonPath of jsonPaths) {
-    // The node is the value; its parent is the property, whose first
-    // child is the name.
-    const name = findNodeAtLocation(root, jsonPath)?.parent?.children?.[0]
-    if (name !== undefined) {
-      return { offset: name.offset, length: name.length }
-    }
-  }
-  return undefined
+  // The node is the value; its parent is the property, whose first
+  // child is the name.
+  const name = findNodeAtLocation(root, jsonPath)?.parent?.children?.[0]
+  return name === undefined
+    ? undefined
+    : { offset: name.offset, length: name.length }
 }
 
 export function testForExclusionPattern(
